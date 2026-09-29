@@ -23,6 +23,20 @@
 历史日志产生于版本编号前，保留原始基线与时间；本次版本改号不代表重新完成
 真实业务验收，也不改变未验证的实际界面、服务与生产边界。
 
+## 2026-09-29 发布证据
+
+- 版本内容提交：`7eea9ffe87d366d4d6ef7140d4053e61b40e53aa`。
+- `master` 发布提交：`50e58565e1dfcd007ca6b08a4e7fbf3b49d78477`。
+- annotated tag 对象：`b1da47d608d0ca5202df82c2b1a9ca67ffd3c1ac`；解引用到
+  `50e58565e1dfcd007ca6b08a4e7fbf3b49d78477`。
+- `develop` 回灌提交：`737c1e85a673b8b7f956b961ec20f12be2c0f2b7`。
+- `gitee`、`github`、内部 `origin` 的 `master` 与 `0.5.4` tag 均已读回并精确匹配
+  上述发布提交和 tag 对象。
+- `develop` 按既有发布策略推送到 `gitee` 与 `github`；内部 `origin` 本次用于提供
+  业务工作区子模块可获取的 `master` 和 release tag，不扩展为集成分支镜像。
+- 发布态复验：`bash tools/validate-pack.sh` 为 246 PASS、0 FAIL、1 WARN；唯一告警为
+  本机缺少 `pwsh`，因此 PowerShell 运行 fixture 仍未执行。
+
 ## 2026-09-21 文档事实源与外部方法适配
 
 - 在既有财务样例项目原位修复阅读入口、过期审批摘要和 ADR 替代关系；PRD 与业务代码未由本轮修改。
