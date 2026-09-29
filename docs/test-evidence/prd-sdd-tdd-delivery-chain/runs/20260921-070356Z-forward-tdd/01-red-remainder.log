@@ -1,0 +1,14 @@
+test_partial_page_counts_as_a_page (test_pagination.PageCountTests) ... FAIL
+
+======================================================================
+FAIL: test_partial_page_counts_as_a_page (test_pagination.PageCountTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<FIXTURE_ROOT>/test_pagination.py", line 8, in test_partial_page_counts_as_a_page
+    self.assertEqual(page_count(11, 10), 2)
+AssertionError: 1 != 2
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (failures=1)

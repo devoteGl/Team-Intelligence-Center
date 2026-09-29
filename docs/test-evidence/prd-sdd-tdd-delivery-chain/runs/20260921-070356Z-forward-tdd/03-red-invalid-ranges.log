@@ -1,0 +1,31 @@
+test_invalid_ranges_raise_value_error (test_pagination.PageCountTests) ...
+======================================================================
+ERROR: test_invalid_ranges_raise_value_error (test_pagination.PageCountTests) (total=10, size=0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<FIXTURE_ROOT>/test_pagination.py", line 14, in test_invalid_ranges_raise_value_error
+    page_count(total, size)
+  File "<FIXTURE_ROOT>/pagination.py", line 2, in page_count
+    return (total + size - 1) // size
+ZeroDivisionError: integer division or modulo by zero
+
+======================================================================
+FAIL: test_invalid_ranges_raise_value_error (test_pagination.PageCountTests) (total=-1, size=10)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<FIXTURE_ROOT>/test_pagination.py", line 14, in test_invalid_ranges_raise_value_error
+    page_count(total, size)
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_invalid_ranges_raise_value_error (test_pagination.PageCountTests) (total=10, size=-1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<FIXTURE_ROOT>/test_pagination.py", line 14, in test_invalid_ranges_raise_value_error
+    page_count(total, size)
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (failures=2, errors=1)

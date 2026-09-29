@@ -1,7 +1,7 @@
 {
   "package": "Team_Intelligence_Center",
-  "version": "0.5.3",
-  "package_id": "Team_Intelligence_Center_0.5.3",
+  "version": "0.5.4",
+  "package_id": "Team_Intelligence_Center_0.5.4",
   "type": "lightweight_rules_automation",
   "release_status": "public_preview",
   "license": "Apache-2.0",
@@ -9,6 +9,12 @@
   "automation_policy": {
     "principle": "outcome first, native execution by default, protect only concrete actions, require evidence for claims",
     "workflow_core": "Workflow/core.md",
+    "project_context_policy": "workflow_core_1.2; read_project_map_and_relevant_architecture_before_coding; verify_or_repair_missing_context; placeholders_are_not_readiness",
+    "implementation_design_policy": "workflow_core_1.3; justify_placement_reuse_dependencies_and_compatibility_before_implementation_and_in_review",
+    "acceptance_traceability_policy": "workflow_core_2.1; link_existing_requirements_tasks_implementation_and_evidence; samples_do_not_close_parent_goals",
+    "business_sample_runtime_policy": "workflow_core_2.3.1; independent_expected_results_and_early_authorized_runtime_slice; preserve_evidence_levels",
+    "handoff_completion_policy": "workflow_core_3.3; distinguish_delivery_receipt_ack_integration_and_acceptance_with_refs_and_consumers",
+    "project_fact_sync_policy": "workflow_core_4.2; update_affected_fact_sources_and_links_with_evidence_and_supersession; preserve_product_and_memory_authority",
     "workflow_model": "native_outcome_driven_five_dimensions",
     "decision_dimensions": [
       "planning_depth",
@@ -21,15 +27,15 @@
     "capability_selection": "activate_only_for_explicit_request_or_exact_activation_facts; apply_not_when_before_keywords; never_auto_chain_related_capabilities",
     "wrapper_trigger_policy": "descriptions_mirror_exact_activation_facts_and_never_encode_before_after_workflow_order",
     "orchestrator_policy": "explicit_planning_and_compatibility_only",
-    "checkpoint_policy": "pause_only_for_user_decisions_or_confirmation_required_actions",
+    "checkpoint_policy": "workflow_core_2.2; pause_only_for_unresolved_product_decisions_or_protected_actions_without_valid_authorization",
     "artifact_policy": "consumer_driven",
-    "verification_policy": "continuous_evidence_line_with_fresh_final_verification_proportional_to_the_claim",
+    "verification_policy": "workflow_core_2.3; require_evidence_for_final_state_and_mandatory_checks; reuse_valid_evidence; rerun_or_expand_for_changes_failures_gaps_or_new_concerns",
     "review_policy": "self_diff_review_by_default; independent_or_user_review_only_when_triggered_by_contract_impact_uncertainty_or_protected_action",
-    "planning_policy": "inline_by_default; brief_for_alignment; living_for_long_running_multi_milestone_or_greenfield_product_work",
-    "product_baseline_policy": "greenfield_products_and_major_user_journeys_require_owner_confirmed_users_outcome_scope_non_goals_primary_journey_and_acceptance_before_durable_implementation",
+    "planning_policy": "workflow_core_2.1; inline_by_default; brief_for_alignment; visible_living_plan_for_long_tasks; preserve_goal_corrections_evidence_remaining_work_and_authorization_on_resume",
+    "product_baseline_policy": "workflow_core_1.1_and_1.4; require_effective_owner_confirmed_product_baseline_for_current_scope; recheck_major_changes; PRD_confirmation_does_not_prove_SDD_readiness",
     "product_spike_policy": "before_product_baseline_confirmation_allow_only_discovery_prototypes_and_reversible_technical_spikes_that_do_not_freeze_product_behavior",
     "ui_baseline_policy": "user_visible_products_define_roles_primary_journey_information_architecture_and_key_states_before_durable_contracts_and_implementation",
-    "authority_policy": "autonomous_for_authorized_local_reversible_work; confirmation_required_for_external_irreversible_or_high_consequence_actions",
+    "authority_policy": "workflow_core_2.2; reuse_valid_current_task_authorization_across_turns; stop_revoked_actions; reask_for_required_actions_with_missing_ambiguous_or_expanded_authorization",
     "openspec_integration": "optional_specification_carrier_when_behavior_needs_a_durable_contract",
     "task_context_has_no_mandatory_artifacts": true,
     "single_primary_fact_source": true,
@@ -43,16 +49,16 @@
     "prd_authoring": "create_or_confirm_a_product_baseline_for_greenfield_products_major_user_journeys_or_explicit_prd_requests; keep_draft_until_owner_confirmation",
     "prd_review": "review_product_baseline_readiness_and_destructive_scope_drift_without_approving_implementation_or_release",
     "post_dev_prd_sync": "sync_only_preapproved_delivered_behavior; report_unapproved_spec_drift_without_rewriting_product_intent",
-    "memory_policy": "explicit_or_confirmed_reuse_only",
-    "collaboration_memory_lifecycle": "explicit_or_confirmed_reuse_only; extract_review_promote_reconcile_audit_deprecate_with_consent_evidence_scope_sensitivity_expiry_and_conflict_controls",
-    "collaboration_memory_retrieval": "never_default_task_context; retrieve_only_relevant_confirmed_unexpired_items_after_explicit_or_project_confirmed_activation",
+    "memory_policy": "workflow_core_4.1; separate_read_access_from_explicit_maintenance_and_write_authorization",
+    "collaboration_memory_lifecycle": "explicit_maintenance_request; writes_require_target_and_content_scope_authorization; preserve_consent_evidence_scope_sensitivity_expiry_and_conflict_controls",
+    "collaboration_memory_retrieval": "read_only_relevant_project_memory_within_access_scope; verify_volatile_facts; stale_or_conflicting_items_are_leads_only; no_automatic_history_scan_or_writeback",
     "collaboration_memory_storage": "shared_project_assets_in_ai_harness_memory; personal_preferences_and_private_candidates_in_gitignored_tic_local",
     "e2e_verification": "activate_when_local_checks_cannot_prove_an_important_user_journey_cross_layer_flow_or_high_consequence_behavior",
     "e2e_provider_policy": "prefer_project_native_repeatable_suites; playwright_test_is_default_web_candidate; mcp_browser_chrome_computer_use_are_replaceable_exploration_debug_or_observable_evidence_adapters",
     "e2e_adapter_schema": "project_adapter_declares_policy_runner_environment_auth_data_cleanup_core_journeys_and_evidence_root_without_secrets",
     "ui_visual_verification": "use_playwright_browser_screenshots_computer_use_or_chrome_when_ui_claims_require_real_interface_checks",
     "ui_design_skill_routing": "use_available_design_and_ui_ux_capabilities_for_ui_changes_and_real_interface_tools_for_verification",
-    "agent_session_protocol": "use_native_host_threads_for_same_task_subagents; use_human_readable_agent_run_artifacts_only_for_cross_task_cross_tool_long_running_or_audited_sessions",
+    "agent_session_protocol": "workflow_core_3.2; delegate_only_when_permitted_and_independently_useful; split_by_verifiable_outcome_with_shared_file_owners_and_parent_integration; native_host_threads_first; artifacts_only_for_real_handoff_or_audit_consumers",
     "codegraph_optional": true,
     "project_tool_rule_entries": true,
     "codex_global_loader": "optional_global_loader_and_tic_capability_wrappers_only",
@@ -81,7 +87,11 @@
     "no_vendor_assets": true,
     "no_codex_only_constraint": true,
     "release_archive_root": "docs/releases",
-    "previous_version_archive": "docs/releases/0.5.2"
+    "previous_version_archive": "docs/releases/0.5.3",
+    "development_chain_policy": "workflow_core_1.4; PRD_to_SDD_to_TDD_per_functional_slice; reuse_valid_baselines; confirmed_PRD_alone_is_not_SDD_readiness",
+    "tdd_policy": "workflow_core_2.3.2; independent_expectations; observed_behavioral_red_before_green; scoped_refactor; reuse_confirmed_test_boundaries; disclose_exceptions_and_backfill",
+    "artifact_layout_policy": "Workflow/artifacts.md; preserve_existing_roots; product_change_run_release_ownership; one_SDD_and_task_source_per_change",
+    "openspec_adapter_policy": "optional_project_local_tic-prd-sdd-tdd_schema; apply_requires_proposal_specs_design_tasks; no_auto_install_upgrade_or_config_overwrite; CLI_state_is_not_business_acceptance"
   },
   "skill_lifecycle": {
     "canonical": [
@@ -140,7 +150,8 @@
       "Prompts/ai-prd-editor.rules.md"
     ],
     "skills_dir": "Skills",
-    "design_dir": "Design"
+    "design_dir": "Design",
+    "workflow_artifacts": "Workflow/artifacts.md"
   },
   "templates": [
     "templates/AGENTS.md",
@@ -157,7 +168,13 @@
     "templates/tool-rules/cursorrules.md",
     "templates/tool-rules/windsurfrules.md",
     "templates/tool-rules/rules/team-intelligence-center.md",
-    "templates/codex-global/AGENTS.md"
+    "templates/codex-global/AGENTS.md",
+    "templates/openspec/config-fragment.yaml",
+    "templates/openspec/schemas/tic-prd-sdd-tdd/schema.yaml",
+    "templates/openspec/schemas/tic-prd-sdd-tdd/templates/proposal.md",
+    "templates/openspec/schemas/tic-prd-sdd-tdd/templates/spec.md",
+    "templates/openspec/schemas/tic-prd-sdd-tdd/templates/design.md",
+    "templates/openspec/schemas/tic-prd-sdd-tdd/templates/tasks.md"
   ],
   "tools": [
     "tools/bootstrap-project.ps1",
@@ -176,7 +193,8 @@
     "tools/update.sh",
     "tools/install-codex-global.ps1",
     "tools/install-codex-global.sh",
-    "tools/validate-pack.sh"
+    "tools/validate-pack.sh",
+    "tools/test-development-chain.py"
   ],
   "generated_project_files": [
     "AGENTS.md",
@@ -225,7 +243,7 @@
     "keyword-triggered capability activation",
     "redundant confirmation after exact current-task authorization",
     "mode-wide mandatory artifacts",
-    "default collaboration memory retrieval or extraction",
+    "unrelated memory retrieval or unsolicited maintenance and writeback",
     "full/patch distribution complexity",
     "vendored binaries",
     "default Git hooks",

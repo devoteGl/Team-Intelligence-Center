@@ -1,0 +1,15 @@
+{
+  "version": "0.5.4",
+  "project_entries_verified": 17,
+  "version_only_changes": true,
+  "global_loader_verified": true,
+  "historical_files_unchanged": 3,
+  "git_head_branch_tags_index_unchanged": true,
+  "release_status": "unreleased",
+  "package_checks": {
+    "passed": 246,
+    "failed": 0,
+    "warnings": 1,
+    "runtime_tests": 6
+  }
+}

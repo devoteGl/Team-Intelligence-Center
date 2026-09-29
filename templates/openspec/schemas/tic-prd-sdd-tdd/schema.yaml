@@ -1,0 +1,64 @@
+name: tic-prd-sdd-tdd
+version: 1
+description: PRD-linked specification and design with test-first implementation
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Change scope and approved product baseline references
+    template: proposal.md
+    instruction: |
+      Read the project's AGENTS.md, adapter and applicable TIC Workflow/core.md §1.4.
+      Reference the existing PRD, its status/approval evidence and this change's ACs.
+      Keep unconfirmed decisions visible; proposal generation does not confirm a PRD.
+      Record scope, non-goals, impacted repositories and the artifact owner.
+      Reuse the product baseline rather than copying it into this proposal.
+    requires: []
+  - id: specs
+    generates: specs/**/*.md
+    description: Observable requirements and scenarios linked to PRD acceptance
+    template: spec.md
+    instruction: |
+      Read the referenced PRD and existing specs. Write only the behavior delta.
+      Associate requirements with PRD acceptance IDs. Cover relevant success,
+      boundary, permission and recovery scenarios. Expected results must come from
+      approved rules or independent samples, not the implementation under test.
+      Use OpenSpec ADDED/MODIFIED/REMOVED/RENAMED sections as appropriate.
+      Each requirement uses SHALL or MUST and at least one Scenario.
+    requires: [proposal]
+  - id: design
+    generates: design.md
+    description: Implementation placement, decisions and agreed test boundaries
+    template: design.md
+    instruction: |
+      Read the project architecture and affected call paths before choosing a design.
+      Reference specs and PRD/ACs, existing reuse points, owners, consumers and tests.
+      Resolve decisions that change behavior or implementation direction before coding.
+      Reuse an existing design by linking it and explaining only the change-specific delta.
+      Include applicable compatibility, migration and failure recovery decisions.
+    requires: [proposal, specs]
+  - id: tasks
+    generates: tasks.md
+    description: Functional slices with acceptance, ownership and evidence links
+    template: tasks.md
+    instruction: |
+      Read proposal, specs and design; verify PRD and SDD readiness under TIC Core §1.4.
+      Order small functional slices by dependencies. Use - [ ] numbered tasks.
+      Each slice references ACs, design, owner, test boundary and verification command.
+      For testable behavior plan Red before implementation, Green, then scoped Refactor.
+      Reuse already confirmed decisions; ask only for unresolved product choices or authority.
+      Evidence belongs at the adapter's evidence root under the same change-id.
+      Keep task status here; link evidence rather than creating a second progress ledger.
+    requires: [proposal, specs, design]
+apply:
+  requires: [proposal, specs, design, tasks]
+  tracks: tasks.md
+  instruction: |
+    Resolve the project's rules source via AGENTS.md and read Workflow/core.md §1.4 and §2.3.2.
+    Verify referenced PRD approval and SDD readiness for the current slice; file presence is insufficient.
+    Follow Red (run and explain the expected failure), Green (minimal passing implementation),
+    Refactor (when useful, preserve behavior and rerun affected checks). Reuse confirmed test boundaries.
+    Explain exceptions and alternative verification; regression backfill is not test-first evidence.
+    Update tasks only for results supported by current evidence. Upstream changes reopen affected ACs.
+    Review findings need a disposition and re-verification or authorized risk acceptance.
+    Read Workflow/artifacts.md for artifact ownership and evidence paths.
+    ready/all_done describes CLI artifact/task state, not business acceptance or release authorization.

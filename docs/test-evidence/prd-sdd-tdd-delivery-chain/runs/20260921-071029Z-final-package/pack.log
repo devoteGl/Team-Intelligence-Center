@@ -1,0 +1,259 @@
+PASS: file exists: VERSION
+PASS: file exists: manifest.json
+PASS: file exists: README.md
+PASS: file exists: USAGE.md
+PASS: file exists: CHANGELOG.md
+PASS: file exists: LICENSE
+PASS: file exists: CONTRIBUTING.md
+PASS: file exists: SECURITY.md
+PASS: file exists: .github/PULL_REQUEST_TEMPLATE.md
+PASS: file exists: .github/ISSUE_TEMPLATE/bug_report.yml
+PASS: file exists: .github/ISSUE_TEMPLATE/feature_request.yml
+PASS: file exists: .github/ISSUE_TEMPLATE/config.yml
+PASS: file exists: Global-Rules/coding-rules.md
+PASS: file exists: Global-Rules/git-rules.md
+PASS: file exists: Prompts/ai-prd-generator.rules.md
+PASS: file exists: Prompts/ai-prd-editor.rules.md
+PASS: file exists: Skills/prd-author.md
+PASS: file exists: Skills/prd-review-checklist.md
+PASS: file exists: Skills/post-dev-prd-sync.md
+PASS: file exists: templates/codex-global/skills/tic-prd-author/SKILL.md
+PASS: file exists: templates/codex-global/skills/tic-prd-review/SKILL.md
+PASS: file exists: templates/codex-global/skills/tic-post-dev-prd-sync/SKILL.md
+PASS: dir exists: Workflow
+PASS: file exists: Workflow/core.md
+PASS: file exists: Workflow/capability-schema.md
+PASS: file exists: Workflow/scenarios.json
+PASS: file exists: Workflow/artifacts.md
+PASS: file exists: templates/openspec/config-fragment.yaml
+PASS: file exists: templates/openspec/schemas/tic-prd-sdd-tdd/schema.yaml
+PASS: file exists: tools/test-development-chain.py
+PASS: dir exists: Skills
+PASS: dir exists: Design
+PASS: file exists: templates/AGENTS.md
+PASS: file exists: templates/docs/ai-rules-usage.md
+PASS: file exists: templates/ai-harness/project-adapter.md
+PASS: file exists: templates/ai-harness/agent-session-protocol.md
+PASS: file exists: templates/tool-rules/cursorrules.md
+PASS: file exists: templates/tool-rules/windsurfrules.md
+PASS: file exists: templates/tool-rules/rules/team-intelligence-center.md
+PASS: file exists: templates/codex-global/AGENTS.md
+PASS: file exists: docs/automation.md
+PASS: file exists: docs/sdd/tic-0.2.0-codex-gpt56.md
+PASS: file exists: docs/sdd/tic-0.2.1-project-adapter-preservation.md
+PASS: file exists: docs/sdd/tic-0.2.2-bash32-update.md
+PASS: file exists: docs/sdd/tic-0.3.0-e2e-verification-standardization.md
+PASS: file exists: docs/sdd/tic-0.5.0-workflow-core-redesign.md
+PASS: file exists: docs/sdd/tic-0.5.0-collaboration-intelligence-loop.md
+PASS: file exists: docs/sdd/tic-0.5.1-native-workflow-convergence.md
+PASS: file exists: docs/sdd/tic-0.5.2-skill-capability-convergence.md
+PASS: file exists: docs/sdd/tic-0.5.3-product-baseline-prd-workflow.md
+PASS: file exists: docs/sdd/tic-0.5.3-git-workflow-standardization.md
+PASS: file exists: docs/releases/0.1.0/README.md
+PASS: file exists: docs/releases/0.2.0/README.md
+PASS: file exists: docs/releases/0.2.1/README.md
+PASS: file exists: docs/releases/0.2.1/evidence.md
+PASS: file exists: docs/releases/0.2.2/README.md
+PASS: file exists: docs/releases/0.2.2/evidence.md
+PASS: file exists: docs/releases/0.2.2/changes/bash32-update/README.md
+PASS: file exists: docs/releases/0.3.0/README.md
+PASS: file exists: docs/releases/0.3.0/evidence.md
+PASS: file exists: docs/releases/0.3.0/changes/e2e-verification-standardization/README.md
+PASS: file exists: docs/releases/0.5.0/README.md
+PASS: file exists: docs/releases/0.5.0/evidence.md
+PASS: file exists: docs/releases/0.5.0/changes/collaboration-intelligence-loop/README.md
+PASS: file exists: docs/releases/0.5.1/README.md
+PASS: file exists: docs/releases/0.5.1/evidence.md
+PASS: file exists: docs/releases/0.5.2/README.md
+PASS: file exists: docs/releases/0.5.2/evidence.md
+PASS: file exists: docs/releases/0.5.3/README.md
+PASS: file exists: docs/releases/0.5.3/evidence.md
+PASS: file exists: docs/test-evidence/tic-0.2.0/README.md
+PASS: file exists: docs/test-evidence/tic-0.2.1/README.md
+PASS: file exists: docs/test-evidence/tic-0.2.2/README.md
+PASS: file exists: docs/test-evidence/tic-0.3.0/README.md
+PASS: file exists: docs/test-evidence/tic-0.5.0/README.md
+PASS: file exists: docs/test-evidence/tic-0.5.1/README.md
+PASS: file exists: docs/test-evidence/tic-0.5.2/README.md
+PASS: file exists: docs/test-evidence/tic-0.5.3/README.md
+PASS: file exists: docs/walkthroughs/tic-0.2.1-project-adapter-preservation.md
+PASS: file exists: docs/walkthroughs/tic-0.2.2-bash32-update.md
+PASS: file exists: docs/walkthroughs/tic-0.3.0-e2e-verification-standardization.md
+PASS: file exists: docs/walkthroughs/tic-0.5.0-collaboration-intelligence-loop.md
+PASS: file exists: docs/walkthroughs/tic-0.5.1-native-workflow-convergence.md
+PASS: file exists: docs/walkthroughs/tic-0.5.2-skill-capability-convergence.md
+PASS: file exists: docs/walkthroughs/tic-0.5.3-product-baseline-prd-workflow.md
+PASS: file exists: Skills/project-adapter-maintainer.md
+PASS: file exists: templates/codex-global/skills/tic-project-adapter-maintainer/SKILL.md
+PASS: file exists: Skills/e2e-verification.md
+PASS: file exists: templates/codex-global/skills/tic-e2e-verification/SKILL.md
+PASS: file exists: Skills/collaboration-memory-maintainer.md
+PASS: file exists: templates/codex-global/skills/tic-collaboration-memory-maintainer/SKILL.md
+PASS: file exists: templates/ai-harness/memory/README.md
+PASS: file exists: templates/ai-harness/memory/project-context.md
+PASS: file exists: templates/ai-harness/memory/decision-log.md
+PASS: file exists: templates/ai-harness/memory/runbooks.md
+PASS: file exists: templates/ai-harness/memory/team-collaboration.md
+PASS: file exists: templates/tic-local/collaboration-profile.md
+PASS: file exists: templates/tic-local/memory-candidates.md
+PASS: file exists: tools/bootstrap-project.ps1
+PASS: file exists: tools/bootstrap-project.sh
+PASS: file exists: tools/codegraph-helper.ps1
+PASS: file exists: tools/codegraph-helper.sh
+PASS: file exists: tools/git-advice.ps1
+PASS: file exists: tools/git-advice.sh
+PASS: file exists: tools/install-codex-global.ps1
+PASS: file exists: tools/install-codex-global.sh
+PASS: file exists: tools/install.ps1
+PASS: file exists: tools/install.sh
+PASS: file exists: tools/legacy-tic-skill-bundles.sha256
+PASS: file exists: tools/update.ps1
+PASS: file exists: tools/update.sh
+PASS: file exists: tools/validate-branch-name.ps1
+PASS: file exists: tools/validate-branch-name.sh
+PASS: file exists: tools/validate-commit-msg.ps1
+PASS: file exists: tools/validate-commit-msg.sh
+PASS: file exists: tools/validate-pack.sh
+PASS: Git branch validator enforces tic-gitflow-v1
+PASS: Git commit validator enforces scoped Chinese Conventional Commits
+PASS: legacy production manifest hashes normalize CRLF text to LF
+PASS: VERSION matches manifest.json (0.5.3)
+PASS: workflow core separates task contract, planning, authority, verification, review, and persistence
+PASS: project-to-delivery fixtures cover context, placement, acceptance, handoff, samples, runtime, and factual sync
+PASS: coding entrypoints require project context and bootstrap placeholders do not claim structural readiness
+PASS: workflow scenarios keep planning, authority, verification, review, and persistence independent
+PASS: project template is outcome-driven without a mandatory workflow controller
+PASS: open source metadata is declared
+PASS: no private source references in distributable files
+PASS: no business stack template bundle references in distributable docs
+PASS: current and archived release records are declared
+PASS: skill count >= 24 (24)
+PASS: greenfield product work requires a confirmed product and UI baseline before durable implementation
+PASS: PRD authoring, review, and post-development sync have distinct non-destructive contracts
+PASS: PRD prompt is outcome-led, UI-aware, and avoids rigid implementation decomposition
+PASS: SDD/TDD stays workflow semantics, not standalone skill chain
+PASS: skill structure: Skills/agent-session-protocol.md
+PASS: capability contract: Skills/agent-session-protocol.md
+PASS: skill structure: Skills/api-contract-freezer.md
+PASS: capability contract: Skills/api-contract-freezer.md
+PASS: skill structure: Skills/candidate-rule-extractor.md
+PASS: capability contract: Skills/candidate-rule-extractor.md
+PASS: skill structure: Skills/changelog-writer.md
+PASS: capability contract: Skills/changelog-writer.md
+PASS: skill structure: Skills/code-investigator.md
+PASS: capability contract: Skills/code-investigator.md
+PASS: skill structure: Skills/collaboration-memory-maintainer.md
+PASS: capability contract: Skills/collaboration-memory-maintainer.md
+PASS: skill structure: Skills/conflict-arbiter.md
+PASS: capability contract: Skills/conflict-arbiter.md
+PASS: skill structure: Skills/contract-handoff.md
+PASS: capability contract: Skills/contract-handoff.md
+PASS: skill structure: Skills/delivery-walkthrough.md
+PASS: capability contract: Skills/delivery-walkthrough.md
+PASS: skill structure: Skills/e2e-verification.md
+PASS: capability contract: Skills/e2e-verification.md
+PASS: skill structure: Skills/fe-be-handoff.md
+PASS: capability contract: Skills/fe-be-handoff.md
+PASS: skill structure: Skills/git-flow-operator.md
+PASS: capability contract: Skills/git-flow-operator.md
+PASS: skill structure: Skills/post-dev-prd-sync.md
+PASS: capability contract: Skills/post-dev-prd-sync.md
+PASS: skill structure: Skills/prd-author.md
+PASS: capability contract: Skills/prd-author.md
+PASS: skill structure: Skills/prd-review-checklist.md
+PASS: capability contract: Skills/prd-review-checklist.md
+PASS: skill structure: Skills/project-adapter-maintainer.md
+PASS: capability contract: Skills/project-adapter-maintainer.md
+PASS: skill structure: Skills/project-governance-bootstrap.md
+PASS: capability contract: Skills/project-governance-bootstrap.md
+PASS: skill structure: Skills/release-handoff.md
+PASS: capability contract: Skills/release-handoff.md
+PASS: skill structure: Skills/release-ops-handoff.md
+PASS: capability contract: Skills/release-ops-handoff.md
+PASS: skill structure: Skills/release-train-handoff.md
+PASS: capability contract: Skills/release-train-handoff.md
+PASS: skill structure: Skills/session-snapshot-manager.md
+PASS: capability contract: Skills/session-snapshot-manager.md
+PASS: skill structure: Skills/shared-domain-arbiter.md
+PASS: capability contract: Skills/shared-domain-arbiter.md
+PASS: skill structure: Skills/task-decomposer.md
+PASS: capability contract: Skills/task-decomposer.md
+PASS: skill structure: Skills/tic-workflow-orchestrator.md
+PASS: capability contract: Skills/tic-workflow-orchestrator.md
+PASS: workflow orchestrator is a bounded explicit planning and compatibility capability (110/240 lines)
+PASS: checkpoints are action-triggered rather than stage-triggered
+PASS: authorization fixtures distinguish valid reuse, expansion, revocation, and redundant Skill approval
+PASS: verification fixtures distinguish reusable evidence from changed state, coverage gaps, and failed checks
+PASS: continuation fixtures preserve valid work through status questions, corrections, resumption, and cancellation
+PASS: delegation fixtures require permission, functional ownership, ready dependencies, and parent integration
+PASS: memory fixtures separate relevant reads, stale facts, and explicitly authorized writes
+PASS: workflow capabilities have no mandatory phase pipeline
+PASS: project bootstrap stays cohesive and does not install external workflow systems
+PASS: contract handoff is triggered by shared-contract coordination, not API keywords
+PASS: cross-task snapshot and agent artifact policy is conditional
+PASS: legacy alias skills are thin canonical redirects
+PASS: script executable: tools/bootstrap-project.sh
+PASS: script executable: tools/codegraph-helper.sh
+PASS: script executable: tools/git-advice.sh
+PASS: script executable: tools/install-codex-global.sh
+PASS: script executable: tools/install.sh
+PASS: script executable: tools/update.sh
+PASS: script executable: tools/validate-branch-name.sh
+PASS: script executable: tools/validate-commit-msg.sh
+PASS: script executable: tools/validate-pack.sh
+PASS: PowerShell bootstrap has TIC markers and lock writer
+PASS: PowerShell command invocation avoids brittle array indexing
+WARN: pwsh unavailable; PowerShell runtime fixture is partial and remains a long-term validation item
+PASS: project install avoids committed absolute rules paths
+PASS: resolvers prefer an accessible explicit local_config before branch-controlled locks
+PASS: bootstrap is idempotent and preserves lock, adapter, and shared memory
+PASS: bootstrap removes exact legacy TIC bundles and preserves same-name customized skills
+PASS: refresh preserves the existing project adapter byte-for-byte
+PASS: explicit adapter regeneration backs up content and detects submodule workspace ownership
+PASS: Shell update refreshes the default global loader on Bash 3.2 and forwards explicit Codex home
+PASS: Shell, PowerShell, manifest, and project docs declare preservation-first adapter lifecycle
+PASS: Git advice scripts are read-only by policy
+PASS: Git strategy resolves the standardized profile and reuses explicit authorization
+PASS: Git Flow branch creation checks remote freshness, base sync, and local/remote branch occupancy
+PASS: Git tag closeout requires project-defined back-merge or closeout evidence
+PASS: Git advice scans default and project-declared release registry roots
+PASS: Release handoff records owner, tag evidence, registry root, and landing status
+PASS: artifact roots are preserved and additional artifacts are consumer-driven
+PASS: native outcome-driven workflow core is declared
+PASS: planning, authority, verification, review, and specification persistence are independent
+PASS: project-level tool rule entries point back to AGENTS.md
+PASS: post-development PRD sync is declared
+PASS: delivery walkthrough is declared
+PASS: bootstrap scaffolds project adapter profiles and routes later maintenance safely
+PASS: skills distribution is reference-only by default
+PASS: skill lifecycle aliases, subflows, checklists, and rule templates are declared
+PASS: stable, current, and explicit-ref update paths are declared
+PASS: Codex global loader is wrapper-only and project-first
+PASS: Codex global install renders wrappers and removes backed-up legacy TIC skills
+PASS: risk-based E2E verification gate is tool-neutral, adapter-driven, and evidence-aware
+PASS: collaboration memory separates scoped reads from explicit maintenance and preserves lifecycle controls
+PASS: CodeGraph helper is optional and non-core
+PASS: UI changes require real interface verification when risk warrants
+PASS: generated Markdown templates are Chinese-first
+PASS: manifest records lightweight exclusions
+PASS: agent runtime and personal collaboration memory are gitignored
+PASS: canonical skills are capability methods rather than a role or phase pipeline
+PASS: canonical skills keep their primary instructions within the progressive-disclosure budget
+PASS: Codex wrapper descriptions mirror activation facts without workflow ordering
+PASS: every global wrapper exposes a fact-shaped trigger and avoids legacy artifact or fetch-all fallbacks
+PASS: capability scenarios cover positive triggers and keyword-shaped non-triggers
+test_existing_adapter_is_preserved (__main__.LayoutTests.test_existing_adapter_is_preserved) ... ok
+test_existing_prd_and_openspec_roots_are_reused (__main__.LayoutTests.test_existing_prd_and_openspec_roots_are_reused) ... ok
+test_new_project_keeps_execution_directories_lazy (__main__.LayoutTests.test_new_project_keeps_execution_directories_lazy) ... ok
+test_checked_tasks_only_report_tracker_completion (__main__.OpenSpecTests.test_checked_tasks_only_report_tracker_completion) ... ok
+test_complete_artifacts_unlock_pending_work (__main__.OpenSpecTests.test_complete_artifacts_unlock_pending_work) ... ok
+test_tasks_alone_do_not_unlock_implementation (__main__.OpenSpecTests.test_tasks_alone_do_not_unlock_implementation) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.714s
+
+OK
+PASS: development chain bootstrap and available OpenSpec CLI fixtures pass
+
+Validation passed.
+Validation warnings: 1.

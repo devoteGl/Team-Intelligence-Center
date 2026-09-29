@@ -1,0 +1,10 @@
+# 合并到已有 openspec/config.yaml；保留项目 context、rules 和其他自定义字段。
+# 先将相邻 schemas/tic-prd-sdd-tdd 复制到项目 openspec/schemas/，再显式选择此 schema。
+schema: tic-prd-sdd-tdd
+
+# 可选：追加到已有 context，实际路径以项目 adapter 为准。
+context: |
+  Resolve TIC rules through this project's AGENTS.md.
+  Read Workflow/core.md for PRD/SDD readiness and TDD execution.
+  Read Workflow/artifacts.md and the project adapter for actual artifact owners and paths.
+  Reuse approved product decisions and existing test boundaries.
