@@ -1,11 +1,11 @@
-# Team-Intelligence-Center 0.5.3 轻量自动化设计
+# Team-Intelligence-Center 0.5.4 轻量自动化设计
 
 ## 目标
 
 自动化层只负责安装、更新、发现规则源和验证规则包，不把研发方法固化成
 一条强制流水线。
 
-0.5.3 的边界是：
+0.5.4 的边界是：
 
 - `Workflow/core.md` 提供 outcome-driven 的五维独立决策；
 - `Skills/*.md` 提供可独立选择的 Capability；

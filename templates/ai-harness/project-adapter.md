@@ -10,6 +10,19 @@ bootstrap 只在首次接入时基于目标项目生成 `ai-harness/project-adap
 - 主要入口：
 - 部署目标：
 
+## 项目上下文索引
+
+结构状态：`discovery-required`。占位文件只证明入口已创建；编码前按
+`Workflow/core.md` §1.2 核实仓库关系、模块职责和下列主事实源。
+
+| 用途 | 主事实源 | 使用时机 |
+| --- | --- | --- |
+| 架构与领域 | 待核实 | 编码前读取相关边界与复用能力 |
+| 产品基线与当前计划 | 待核实 | 需求、任务、AC 和最新决定定位 |
+| 共享契约与交接 | 待核实 | 跨模块或跨仓修改前 |
+| 样本与验证 | 待核实 | 确认独立预期、测试入口和证据等级 |
+| 运行与恢复 | 待核实 | 首次接线、配置或运行边界改变时 |
+
 ## 项目关系与产物归属
 
 请按真实情况维护。父工作区、多子项目、独立项目或多仓联动时，AI 以这里的归属为准；未确认项写“待确认”。
@@ -22,7 +35,7 @@ artifact_ownership:
   child_projects: []
   related_repositories: []
 artifact_roots:
-  sdd_root: "openspec/changes" # 无 OpenSpec 时可用 docs/sdd
+  sdd_root: "docs/sdd" # 已采用 OpenSpec 时使用 openspec/changes
   tdd_evidence_root: "docs/test-evidence"
   prd_root: "docs/PRD"
   prd_draft_root: "docs/PRD/drafts"
@@ -71,6 +84,14 @@ release_ownership:
 
 E2E 字段为空或为“待确认”时表示尚未从项目证据确认，不是要求 AI 猜测命令。`auth_state_path` 只能记录项目相对路径，`auth_state_policy=local-only` 要求认证状态保持本地并 gitignored；现有 adapter 升级时使用 `project-adapter-maintainer(mode=migrate)` 保护性补齐。
 
+## 执行链路落档
+
+落档规则以解析出的规则源 `Workflow/artifacts.md` 为准；已有目录通过上面的
+roots 映射，保留自定义位置。PRD 按 product-id、SDD/任务按 change-id、证据按
+change-id/runs/run-id、发布按版本组织；OpenSpec 与 docs/sdd 选择一个主载体。
+跨仓产品基线与共同任务指定唯一 owner，子仓链接验收项并保留自己的运行证据。
+目录按需要创建，路径声明不等于已有有效基线、设计或验证。
+
 ## 常用命令
 
 ```bash
@@ -104,12 +125,9 @@ rtk_native_only:
 
 ## 模块地图
 
-| 区域 | 路径 | 说明 |
+| 功能或模块 | 路径 | 职责与依赖边界 |
 | --- | --- | --- |
-| 前端 |  |  |
-| 后端 |  |  |
-| 测试 |  |  |
-| 文档 |  |  |
+| 待核实 | 待核实 | 按真实模块补齐，不按技术层占位宣称已完成梳理 |
 
 ## Agent 会话协议
 

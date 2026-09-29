@@ -1,6 +1,6 @@
 ---
 name: tic-code-investigator
-description: Use when the user asks to map, explain, or trace existing code behavior, or when an unknown implementation fact blocks a current decision.
+description: Use when the user asks to map or trace existing code, or when missing project context, architecture boundaries, or implementation facts prevent a grounded coding decision.
 ---
 
 # TIC Code Investigator Wrapper

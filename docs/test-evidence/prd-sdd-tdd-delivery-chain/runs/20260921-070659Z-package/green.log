@@ -1,0 +1,11 @@
+test_existing_adapter_is_preserved (__main__.LayoutTests.test_existing_adapter_is_preserved) ... ok
+test_existing_prd_and_openspec_roots_are_reused (__main__.LayoutTests.test_existing_prd_and_openspec_roots_are_reused) ... ok
+test_new_project_keeps_execution_directories_lazy (__main__.LayoutTests.test_new_project_keeps_execution_directories_lazy) ... ok
+test_checked_tasks_only_report_tracker_completion (__main__.OpenSpecTests.test_checked_tasks_only_report_tracker_completion) ... ok
+test_complete_artifacts_unlock_pending_work (__main__.OpenSpecTests.test_complete_artifacts_unlock_pending_work) ... ok
+test_tasks_alone_do_not_unlock_implementation (__main__.OpenSpecTests.test_tasks_alone_do_not_unlock_implementation) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.124s
+
+OK

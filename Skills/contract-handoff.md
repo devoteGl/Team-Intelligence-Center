@@ -20,8 +20,6 @@ related:
   - shared-domain-arbiter
   - e2e-verification
 ---
-- 契约冻结不等于禁止变更；后续变更要显式说明消费者影响和迁移路径。
-- 契约冻结不等于禁止变更；后续变更要显式说明消费者影响和迁移路径。
 # Contract Handoff（共享契约交接能力）
 
 ## 技能用途
@@ -36,6 +34,8 @@ related:
 3. 写清未决问题；存在实质选择时由有权决策者确认。
 4. 提供消费者可运行的示例、fixture、schema 或 contract test。
 5. 变更后以真实实现和验证证据核对契约，避免文档漂移。
+6. 按 [Workflow Core](../Workflow/core.md) §3.3 记录消费者读回的 SHA、ACK 范围、
+   依赖缺口及集成证据。区分语义确认和运行接口交付，有效 ACK 不重复等待。
 
 ## 最小契约卡
 
@@ -50,6 +50,10 @@ errors: []
 compatibility: []
 verification: []
 open_decisions: []
+delivery_refs: []
+consumer_ack: []
+integration_evidence: []
+remaining_dependencies: []
 ```
 
 - 默认在当前任务上下文中表达；异步消费者存在时再落盘。

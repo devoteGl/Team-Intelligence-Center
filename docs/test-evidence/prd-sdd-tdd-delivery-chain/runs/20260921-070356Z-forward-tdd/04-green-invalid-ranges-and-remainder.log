@@ -1,0 +1,7 @@
+test_invalid_ranges_raise_value_error (test_pagination.PageCountTests) ... ok
+test_partial_page_counts_as_a_page (test_pagination.PageCountTests) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+OK

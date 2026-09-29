@@ -1,6 +1,6 @@
 ---
 name: tic-project-adapter-maintainer
-description: Use when the user requests creating, enriching, auditing, migrating, or repairing project-adapter.md, or when a confirmed adapter conflict blocks current work.
+description: Use when the user requests project-adapter maintenance, when project context needed for coding is missing or stale, or when authorized work changes module boundaries, repository relations, entrypoints, or verification commands.
 ---
 
 # TIC Project Adapter Maintainer Wrapper

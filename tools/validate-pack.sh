@@ -77,6 +77,10 @@ require_dir Workflow
 require_file Workflow/core.md
 require_file Workflow/capability-schema.md
 require_file Workflow/scenarios.json
+require_file Workflow/artifacts.md
+require_file templates/openspec/config-fragment.yaml
+require_file templates/openspec/schemas/tic-prd-sdd-tdd/schema.yaml
+require_file tools/test-development-chain.py
 require_dir Skills
 require_dir Design
 require_file templates/AGENTS.md
@@ -117,6 +121,8 @@ require_file docs/releases/0.5.2/README.md
 require_file docs/releases/0.5.2/evidence.md
 require_file docs/releases/0.5.3/README.md
 require_file docs/releases/0.5.3/evidence.md
+require_file docs/releases/0.5.4/README.md
+require_file docs/releases/0.5.4/evidence.md
 require_file docs/test-evidence/tic-0.2.0/README.md
 require_file docs/test-evidence/tic-0.2.1/README.md
 require_file docs/test-evidence/tic-0.2.2/README.md
@@ -261,6 +267,32 @@ scenario_matches() {
   done
 }
 
+if scenario_matches coding-context-missing '"context_action": "repair-index"' '"implementation_allowed": false' &&
+   scenario_matches coding-context-current '"context_action": "reuse-verified-context"' '"implementation_allowed": true' &&
+   scenario_matches implementation-placement-conflict '"design_action": "correct-placement"' '"implementation_allowed": false' &&
+   scenario_matches sample-does-not-close-parent '"parent_acceptance_complete": false' &&
+   scenario_matches handoff-draft-only '"handoff_state": "prepared"' '"integration_allowed": false' &&
+   scenario_matches acked-contract-runtime-pending '"additional_confirmation": false' '"integration_allowed": false' '"independent_work_allowed": true' &&
+   scenario_matches golden-expected-from-implementation '"verification_reliable": false' &&
+   scenario_matches runtime-feature-disabled '"runtime_ready": false' '"deployment_allowed": false' &&
+   scenario_matches verified-structure-sync '"sync_action": "update-existing-index"' &&
+   scenario_matches unapproved-product-drift '"promotion_allowed": false'; then
+  pass "project-to-delivery fixtures cover context, placement, acceptance, handoff, samples, runtime, and factual sync"
+else
+  fail "project-to-delivery fixtures must distinguish evidence-backed progress from missing context or approval"
+fi
+
+if grep -q '编码前按.*§1.2' templates/AGENTS.md &&
+   grep -q '方案落位与影响分析' Workflow/core.md &&
+   grep -q '项目上下文索引' Skills/project-adapter-maintainer.md &&
+   grep -q 'discovery-required' tools/bootstrap-project.sh &&
+   grep -q 'discovery-required' tools/bootstrap-project.ps1 &&
+   grep -q 'discovery-required' templates/ai-harness/project-adapter.md; then
+  pass "coding entrypoints require project context and bootstrap placeholders do not claim structural readiness"
+else
+  fail "project context must be read before coding and placeholders must remain discovery-required"
+fi
+
 if scenario_matches local-bug-fix \
      '"planning_depth": "inline"' '"execution_authority": "autonomous"' \
      '"verification_scope": "targeted"' '"review_level": "self"' \
@@ -346,16 +378,16 @@ else
 fi
 rm -f "$template_stack_scan"
 
-if grep -q '当前版本为 `0.5.3`' README.md &&
+if grep -Fq "当前版本为 \`$version_file\`" README.md &&
    grep -q '0.1.0.*0.2.0.*0.2.1' README.md &&
-   grep -q '`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2` 已归档，当前版本为 `0.5.3`' README.md &&
-   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.2"' manifest.json &&
+   grep -q '`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3` 已归档' README.md &&
+   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.3"' manifest.json &&
    [ ! -e docs/releases/0.4.0 ] &&
    [ ! -e docs/test-evidence/tic-0.4.0 ] &&
    grep -q 'd8fe814ad633bd06d6ead7815ad8f7d6d3db5324' docs/releases/0.1.0/README.md; then
   pass "current and archived release records are declared"
 else
-  fail "README and release archive must identify 0.5.3 and preserve earlier releases"
+  fail "README and release archive must identify the current version and preserve earlier releases"
 fi
 
 skill_count="$(find Skills -maxdepth 1 -type f -name '*.md' | wc -l | tr -d '[:space:]')"
@@ -451,7 +483,7 @@ else
   fail "workflow orchestrator must remain optional, bounded, and free of routing metadata"
 fi
 
-if grep -q '以下动作必须暂停确认' Global-Rules/coding-rules.md &&
+if grep -q 'Workflow/core.md.*§2.2' Global-Rules/coding-rules.md &&
    grep -q '确认只保护具体动作' Workflow/core.md &&
    grep -q 'execution_authority' Workflow/core.md &&
    grep -q 'checkpoint_policy' manifest.json &&
@@ -459,6 +491,86 @@ if grep -q '以下动作必须暂停确认' Global-Rules/coding-rules.md &&
   pass "checkpoints are action-triggered rather than stage-triggered"
 else
   fail "checkpoint policy must pause on material decisions and high-risk actions, not every phase"
+fi
+
+if scenario_matches authorized-external-write \
+     '"execution_authority": "confirmation-required"' \
+     '"checkpoint": false' '"additional_confirmation": false' &&
+   scenario_matches authorized-repository-expansion \
+     '"checkpoint": true' '"additional_confirmation": true' \
+     '"safe_preparation_allowed": true' &&
+   scenario_matches revoked-authorization \
+     '"checkpoint": false' '"additional_confirmation": false' \
+     '"write_allowed": false' &&
+   scenario_matches skill-redundant-approval \
+     '"execution_authority": "autonomous"' '"checkpoint": false' \
+     '"additional_confirmation": false'; then
+  pass "authorization fixtures distinguish valid reuse, expansion, revocation, and redundant Skill approval"
+else
+  fail "authorization fixtures must reuse valid authorization while protecting expanded or revoked actions"
+fi
+
+if scenario_matches verification-final-state-unchanged \
+     '"verification_action": "reuse"' '"delivery_allowed": true' &&
+   scenario_matches verification-final-state-changed \
+     '"verification_action": "rerun"' '"delivery_allowed": false' &&
+   scenario_matches verification-external-state-changed \
+     '"verification_action": "rerun"' '"delivery_allowed": false' &&
+   scenario_matches verification-missing-journey-evidence \
+     '"verification_scope": "e2e"' '"verification_action": "extend"' \
+     '"delivery_allowed": false' &&
+   scenario_matches verification-required-check-failed \
+     '"verification_action": "resolve-failure"' '"delivery_allowed": false'; then
+  pass "verification fixtures distinguish reusable evidence from changed state, coverage gaps, and failed checks"
+else
+  fail "verification fixtures must stop only with valid final-state evidence and passing required checks"
+fi
+
+if scenario_matches status-question-during-work \
+     '"continuation_action": "answer-and-resume"' '"preserve_completed": true' &&
+   scenario_matches correction-during-work \
+     '"continuation_action": "update-and-resume"' '"preserve_completed": true' \
+     '"invalidate_affected_evidence": true' &&
+   scenario_matches resume-after-compaction \
+     '"continuation_action": "verify-state-and-resume"' \
+     '"mandatory_artifacts": \[\]' &&
+   scenario_matches cancel-during-work \
+     '"continuation_action": "stop-cancelled-work"' '"notify_affected_workers": true'; then
+  pass "continuation fixtures preserve valid work through status questions, corrections, resumption, and cancellation"
+else
+  fail "continuation fixtures must resume the current goal and stop explicitly cancelled work"
+fi
+
+if scenario_matches functional-parallel-work \
+     '"delegation_action": "independent-units"' '"ownership_basis": "functional-outcome"' \
+     '"integration_owner": "main-agent"' &&
+   scenario_matches parallel-contract-not-ready \
+     '"delegation_action": "independent-only"' '"contract_dependent_work_allowed": false' &&
+   scenario_matches delegation-not-permitted \
+     '"delegation_action": "single-agent"' &&
+   grep -q 'Workflow/core.md.*§3.2' Skills/task-decomposer.md &&
+   ! grep -q '共享域写入前已完成共享域仲裁' templates/ai-harness/agent-session-protocol.md; then
+  pass "delegation fixtures require permission, functional ownership, ready dependencies, and parent integration"
+else
+  fail "delegation fixtures must respect host limits and prevent independent shared-contract definitions"
+fi
+
+if scenario_matches relevant-project-memory-read \
+     '"memory_action": "read-only"' '"write_allowed": false' '"capabilities": \[\]' &&
+   scenario_matches self-contained-task-without-memory \
+     '"memory_action": "skip"' '"write_allowed": false' &&
+   scenario_matches stale-project-memory \
+     '"memory_action": "verify-current"' '"write_allowed": false' '"capabilities": \[\]' &&
+   scenario_matches memory-write-not-requested \
+     '"memory_action": "report-only"' '"write_allowed": false' &&
+   scenario_matches explicit-memory-write \
+     '"memory_action": "maintain"' '"write_allowed": true' \
+     '"additional_confirmation": false' '"capabilities": \["collaboration-memory-maintainer"\]' &&
+   ! grep -q 'or confirms long-term reuse value' \
+     templates/codex-global/skills/tic-collaboration-memory-maintainer/SKILL.md; then
+  pass "memory fixtures separate relevant reads, stale facts, and explicitly authorized writes"
+else
+  fail "memory fixtures must not turn read access or reuse value into maintenance or write authorization"
 fi
 
 if grep -q 'Capability 是按事实选择的方法库' Workflow/core.md &&
@@ -1182,7 +1294,7 @@ printf 'CUSTOM_SENTINEL\n' > \
 if TIC_LEGACY_SKILL_MANIFEST="$global_legacy_test_manifest" \
    bash tools/install-codex-global.sh --yes --rules-dir "$PACKAGE_ROOT" \
      --codex-home "$codex_install_tmp" >/dev/null &&
-   grep -q '规则版本：`0.5.3`' "$codex_install_tmp/AGENTS.md" &&
+   grep -Fq "规则版本：\`$version_file\`" "$codex_install_tmp/AGENTS.md" &&
    grep -q 'TIC_CODEX_GLOBAL_BEGIN' "$codex_install_tmp/AGENTS.md" &&
    grep -q '<rules_dir>/Skills/prd-author.md' \
      "$codex_install_tmp/skills/tic-prd-author/SKILL.md" &&
@@ -1231,7 +1343,7 @@ else
   fail "E2E verification policy, routing, adapter schema, wrapper, or safety evidence contract is incomplete"
 fi
 
-if grep -q 'Memory 不默认参与每个任务' templates/AGENTS.md &&
+if grep -q 'Workflow/core.md.*§4.1' templates/AGENTS.md &&
    grep -q 'mode=extract' Skills/collaboration-memory-maintainer.md &&
    grep -q '提取 0～5 条候选' Skills/collaboration-memory-maintainer.md &&
    ! grep -q '3～5 条候选' Skills/collaboration-memory-maintainer.md &&
@@ -1242,7 +1354,7 @@ if grep -q 'Memory 不默认参与每个任务' templates/AGENTS.md &&
    grep -q 'memory_root:' templates/ai-harness/project-adapter.md &&
    grep -q '.tic/local/' tools/bootstrap-project.sh &&
    grep -q '.tic/local/' tools/bootstrap-project.ps1; then
-  pass "collaboration memory lifecycle is explicit, scoped, expiring, and preserved"
+  pass "collaboration memory separates scoped reads from explicit maintenance and preserves lifecycle controls"
 else
   fail "collaboration memory skill, privacy boundary, lifecycle, adapter root, or explicit activation is incomplete"
 fi
@@ -1367,6 +1479,19 @@ if scenario_matches explicit-git-release \
   pass "capability scenarios cover positive triggers and keyword-shaped non-triggers"
 else
   fail "capability scenarios must prove exact triggers, non-triggers, and non-redundant Git authorization"
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+  if python3 tools/test-development-chain.py; then
+    pass "development chain bootstrap and available OpenSpec CLI fixtures pass"
+  else
+    fail "development chain fixtures failed"
+  fi
+  if ! command -v openspec >/dev/null 2>&1; then
+    warn "OpenSpec unavailable; development chain CLI fixtures skipped, no integration claim"
+  fi
+else
+  warn "python3 unavailable; development chain runtime fixtures were not run"
 fi
 
 if [ "$failures" -eq 0 ]; then
