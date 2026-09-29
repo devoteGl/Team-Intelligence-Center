@@ -1,0 +1,10 @@
+test_empty_result_has_zero_pages (test_pagination.PageCountTests) ... ok
+test_full_pages_do_not_add_an_extra_page (test_pagination.PageCountTests) ... ok
+test_invalid_ranges_raise_value_error (test_pagination.PageCountTests) ... ok
+test_large_integer_counts_remain_exact (test_pagination.PageCountTests) ... ok
+test_partial_page_counts_as_a_page (test_pagination.PageCountTests) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK

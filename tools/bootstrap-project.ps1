@@ -546,6 +546,10 @@ function New-ProjectAdapterContent {
     $openSpec = if (Test-Path -LiteralPath (Join-Path $ProjectRoot "openspec") -PathType Container) { "已检测到 ``openspec/``" } else { "未检测到 ``openspec/``" }
     $monorepo = Get-MonorepoSummary
     $sddRoot = if (Test-Path -LiteralPath (Join-Path $ProjectRoot "openspec") -PathType Container) { "openspec/changes" } else { "docs/sdd" }
+    $prdRoot = "docs/PRD"
+    if (-not (Test-Path -LiteralPath (Join-Path $ProjectRoot "docs/PRD") -PathType Container) -and (Test-Path -LiteralPath (Join-Path $ProjectRoot "PRD") -PathType Container)) {
+        $prdRoot = "PRD"
+    }
 
     @"
 # 项目适配说明
@@ -555,6 +559,12 @@ function New-ProjectAdapterContent {
 生成时间：$generatedAt
 项目标识：``$projectName``
 项目根：当前仓库根（安装脚本不写入本机绝对路径）
+
+## 项目上下文索引
+
+结构状态：discovery-required。首次接入的自动探测只生成线索，不能证明已完成
+项目梳理。编码前按 Workflow/core.md §1.2 核实模块职责与依赖，并链接已有的
+架构/领域、产品基线/计划、契约/交接、样本/验证和运行/恢复事实源。
 
 ## 项目画像
 
@@ -590,8 +600,8 @@ artifact_ownership:
 artifact_roots:
   sdd_root: "$sddRoot"
   tdd_evidence_root: "docs/test-evidence"
-  prd_root: "docs/PRD"
-  prd_draft_root: "docs/PRD/drafts"
+  prd_root: "$prdRoot"
+  prd_draft_root: "$prdRoot/drafts"
   walkthrough_root: "docs/walkthroughs"
   memory_root: "ai-harness/memory"
 verification:
@@ -636,6 +646,10 @@ release_ownership:
 ````
 
 E2E 字段为空或为“待确认”时表示尚未从项目证据确认，不是要求 AI 猜测命令。``auth_state_path`` 只能记录项目相对路径，``auth_state_policy=local-only`` 要求认证状态保持本地并 gitignored；现有 adapter 升级时使用 ``project-adapter-maintainer(mode=migrate)`` 保护性补齐。
+
+落档规则见解析出的规则源 Workflow/artifacts.md：PRD 按产品、SDD/任务按 change-id、
+证据按 change-id/runs/run-id、发布按版本组织。以上路径仅为新 adapter 的默认索引；
+已有自定义目录由项目维护者保留，不自动创建空执行文件。
 
 ## 常用命令
 

@@ -1,0 +1,15 @@
+{
+  "time_utc": "2026-09-21T07:18:14.196166+00:00",
+  "scope": "local global OpenSpec upgrade and existing TIC integration fixtures",
+  "from_version": "1.7.0",
+  "to_version": "1.13.1",
+  "version_readback": "1.13.1",
+  "registry": "https://registry.npmjs.org",
+  "install_result": "passed",
+  "validation_command": "OPENSPEC_TELEMETRY=0 DO_NOT_TRACK=true python3 tools/test-development-chain.py",
+  "validation_exit_code": 0,
+  "tests_passed": 6,
+  "test_duration_seconds": 8.281,
+  "evidence_source": "current task tool outputs: npm install, openspec --version, npm ls, unittest output",
+  "project_config_migration": false
+}

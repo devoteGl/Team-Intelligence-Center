@@ -1,0 +1,8 @@
+Scope: current working tree, unpublished changes on top of 0.5.3
+Package: PASS=244 FAIL=0 WARN=1
+Runtime fixture: 6 passed
+Shell syntax: all tools/*.sh passed
+JSON: manifest.json and Workflow/scenarios.json passed
+Diff whitespace: git diff --check passed
+Local TDD skill: skill-creator quick_validate.py passed via uv isolated pyyaml dependency
+Not run: PowerShell runtime (pwsh unavailable), business repository E2E

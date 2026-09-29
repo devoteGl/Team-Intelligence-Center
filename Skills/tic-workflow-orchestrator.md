@@ -47,6 +47,11 @@ workflow_decision:
     status: not-required | missing | draft | confirmed | superseded
     owner: ""
     source: ""
+  development_readiness:
+    sdd: missing | partial | ready | reused | not-applicable
+    source: ""
+    tdd: required | regression-backfill | exception | not-applicable
+    evidence_or_exception: ""
   decisions:
     planning_depth: inline | brief | living
     execution_authority: autonomous | confirmation-required
@@ -64,6 +69,9 @@ workflow_decision:
 冻结产品行为时，允许调查、原型和可逆技术探针；正式实现保持未授权，直到有权
 owner 确认用户、结果、主旅程、范围、非目标和验收。
 
+PRD 确认后还须按 core §1.4 判断本切片 SDD 是否就绪，按 §2.3.2 判断 TDD 或
+例外。就绪条件属于事实依赖，不要求固定 Skill 顺序或重复人工审批。
+
 ## Capability 选择
 
 只有用户明确要求、事实满足 `activation.when`，或缺少该能力会使已授权任务
@@ -76,15 +84,10 @@ OpenSpec 只在 `fact_persistence=openspec` 且存在长期消费者时使用。
 
 ## 暂停边界
 
-只在以下情况暂停：
-
-- 产品结果存在无法从事实消解的重大分歧；
-- 当前准备执行的动作是外部、不可逆、生产、迁移、权限、资金、隐私、
-  Git 状态变更或正式发布；
-- 草稿将转为正式规格、规则或共享记忆；
-- 失败补救需要扩大授权范围。
-
-暂停只保护具体动作，安全调查、方案准备和本地验证继续推进。
+按 [Workflow Core](../Workflow/core.md) §1.1 和 §2.2 核对产品决定与已有授权，
+仅把尚缺决定的具体动作列入 `unresolved`。已获明确授权且目标唯一的动作继续，
+安全调查、方案准备和本地验证照常推进。Skill 引起暂停时按 §3.1 说明具体条款
+和适用事实；验证的复用与停止条件按 §2.3 判断。
 
 ## 旧版迁移
 

@@ -1,0 +1,38 @@
+--- before/pagination.py
++++ after/pagination.py
+@@ -1,2 +1,4 @@
+ def page_count(total, size):
+-    return total // size
++    if total < 0 or size <= 0:
++        raise ValueError("total must be non-negative and size must be positive")
++    return (total + size - 1) // size
+--- /dev/null
++++ after/test_pagination.py
+@@ -0,0 +1,27 @@
++import unittest
++
++from pagination import page_count
++
++
++class PageCountTests(unittest.TestCase):
++    def test_partial_page_counts_as_a_page(self):
++        self.assertEqual(page_count(11, 10), 2)
++
++    def test_invalid_ranges_raise_value_error(self):
++        for total, size in ((-1, 10), (10, 0), (10, -1)):
++            with self.subTest(total=total, size=size):
++                with self.assertRaises(ValueError):
++                    page_count(total, size)
++
++    def test_empty_result_has_zero_pages(self):
++        self.assertEqual(page_count(0, 10), 0)
++
++    def test_full_pages_do_not_add_an_extra_page(self):
++        self.assertEqual(page_count(20, 10), 2)
++
++    def test_large_integer_counts_remain_exact(self):
++        self.assertEqual(page_count(100000000000000000001, 10), 10000000000000000001)
++
++
++if __name__ == "__main__":
++    unittest.main()

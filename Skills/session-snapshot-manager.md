@@ -28,6 +28,7 @@ related:
 ```yaml
 snapshot:
   objective: ""
+  latest_corrections: []
   boundaries: []
   completed: []
   in_progress: []
@@ -43,3 +44,5 @@ snapshot:
 生成时只保留接手必需的事实，不复制原始聊天、隐藏推理或敏感信息。恢复时先
 核对仓库、任务、工具和外部系统的当前状态；过期内容标为 stale，不静默执行
 旧快照中的受保护动作。
+续接与取消按 [Workflow Core](../Workflow/core.md) §2.1 处理；快照中的授权记录
+只用于核对，不因复制到新任务而扩大范围。

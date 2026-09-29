@@ -1,36 +1,31 @@
 # Team-Intelligence-Center
 
-面向软件项目的轻量 AI 协作规则包：用一个小型 Workflow Core 约束动作边界，
+面向软件项目的轻量 AI 协作规则包：用 Workflow Core 约束动作边界，
 用可独立选择的 Capability 承载调查、契约、验证、交接和项目记忆。
 
-> Public preview：当前版本为 `0.5.3`。
+> Public preview：当前已发布版本为 `0.5.4`。
 
-## 0.5.3 的核心变化
+## 0.5.4 的主要修订
 
-TIC 不再用一个综合模式同时决定计划、风险和验证。默认行为变成：
+- 明确 PRD → SDD → TDD 的就绪条件，按可验收功能切片推进，复用已有基线和测试边界；
+- 编码前核对项目地图、架构、复用与影响，维护需求、设计、任务、测试和证据的追溯；
+- 明确按产品、变更、验证运行与发布版本落档，保留已有目录及唯一事实源；
+- 提供可选 OpenSpec schema，执行前检查 proposal/specs/design/tasks，区分 CLI 状态与业务验收；
+- 完善授权复用、长任务续接、功能分工、跨仓交接与记忆读写边界；
+- 保留产品/UI 基线保护，清理旧 PRD 编辑器与工具指南中的重复流程；
+- 增加真实 CLI/安装 fixture 和隔离 Agent 行为验证，交付以实际证据为准。
 
-1. 普通、可逆、本地工作直接执行；
-2. 规划、授权、验证、Review 和事实持久化分别判断；
-3. Superpowers 等外部 Skills 只作为按需方法库；
-4. OpenSpec 只承载需要长期维护的规格事实；
-5. Skill 是独立能力，不是固定流水线节点，wrapper 只按精确事实触发；
-6. 没有新鲜验证证据不得声称完成；
-7. 每次交付做 diff 自审，高影响变更按需独立 Review。
+普通任务直接调查、修改和验证；规划、授权、验证、Review 和事实持久化分别判断。
+Skills 按事实选择，工具可以替换，额外产物须有明确消费者。
 
-0.5.3 修复 0.5.2 试运行暴露的产品链缺口：普通任务仍直接执行；大型新产品、
-业务域或重大用户旅程在缺少已确认产品基线时，先形成 PRD 草稿和 UI/旅程基线。
-确认前只做调查、原型和可逆技术探针，不让 API、Schema、菜单或领域模型反向
-定义需求。PRD Author、PRD Review 和开发后 PRD Sync 各自承担独立责任。
+规则与交付入口：
 
-权威定义见：
-
-- [`Workflow/core.md`](Workflow/core.md)
-- [`Workflow/capability-schema.md`](Workflow/capability-schema.md)
-- [`Workflow/scenarios.json`](Workflow/scenarios.json)
-- [`Global-Rules/git-rules.md`](Global-Rules/git-rules.md)
-
-设计说明见
-[`docs/sdd/tic-0.5.3-product-baseline-prd-workflow.md`](docs/sdd/tic-0.5.3-product-baseline-prd-workflow.md)。
+- [Workflow Core](Workflow/core.md)：执行条件与动作边界；
+- [产物落档规则](Workflow/artifacts.md)：目录、归属、追溯和归档；
+- [Capability Contract](Workflow/capability-schema.md)、[行为场景](Workflow/scenarios.json)；
+- [Git 规则](Global-Rules/git-rules.md)；
+- [0.5.4 版本记录](docs/releases/0.5.4/README.md)、[执行链路设计](docs/sdd/prd-sdd-tdd-delivery-chain/design.md)；
+- [OpenSpec 接合指南](Design/development-paradigm-openspec-guide.md)。
 
 ## 五个独立维度
 
@@ -109,7 +104,7 @@ Loader 只负责发现项目规则和提供 `tic-*` wrapper，不复制规则本
 - 普通任务不需要先调用 Orchestrator。
 - 普通任务不默认创建 PRD；大型新产品或重大用户旅程缺少产品基线时先生成草稿。
 - 不默认创建 SDD、Walkthrough、Release Handoff 或 session artifact。
-- 不默认检索、提取或晋升 Collaboration Memory。
+- 按任务相关性在访问权限内只读查阅项目记忆；维护与写入需明确授权。
 - 不默认执行 Git 分支、提交、push、merge、tag 或发布。
 - Git 写操作获授权后使用统一类型分支、必填具体 scope 的中文 Conventional
   Commit，并在写入前通过分支名和提交信息校验器。
@@ -122,22 +117,24 @@ Loader 只负责发现项目规则和提供 `tic-*` wrapper，不复制规则本
 待确认候选位于 gitignored 的 `.tic/local/`。它保存可复用结论，不保存原始
 聊天、密钥、认证状态或未经确认的敏感推断。
 
-读取、提取、晋升、冲突处理和过期审计都必须通过显式请求或已确认的项目
-约定触发。Memory 不替代代码、PRD、规格、测试和当前外部状态。
+读取与维护按 [`Workflow/core.md`](Workflow/core.md) §4.1 分别判断。相关项目
+记忆可在访问权限内只读查阅；写入候选、修改、晋升和废弃核对明确授权。易变事实
+重新核实，过期或冲突条目只作线索，Memory 不替代当前代码、规格和外部状态。
 
 ## 发布记录
 
 `0.1.0`、`0.2.0`、`0.2.1` 的历史记录均保存在
 [`docs/releases`](docs/releases)。
 
-`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2` 已归档，当前版本为 `0.5.3`。
+`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4` 已归档，
+当前已发布版本为 `0.5.4`。
 
 0.4.0 从未作为公开版本发布；其开发中的 Collaboration Memory 工作已合并
 到 0.5.0，不保留虚构的发布记录。
 
-当前开发证据见
-[`docs/releases/0.5.3`](docs/releases/0.5.3) 和
-[`docs/test-evidence/tic-0.5.3`](docs/test-evidence/tic-0.5.3)。
+当前版本证据见
+[`docs/releases/0.5.4`](docs/releases/0.5.4) 和
+[研发链路验证](docs/test-evidence/prd-sdd-tdd-delivery-chain/README.md)。
 
 ## 验证
 

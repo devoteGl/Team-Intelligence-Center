@@ -1,0 +1,65 @@
+test_existing_adapter_is_preserved (__main__.LayoutTests.test_existing_adapter_is_preserved) ... ok
+test_existing_prd_and_openspec_roots_are_reused (__main__.LayoutTests.test_existing_prd_and_openspec_roots_are_reused) ... FAIL
+test_new_project_keeps_execution_directories_lazy (__main__.LayoutTests.test_new_project_keeps_execution_directories_lazy) ... FAIL
+test_checked_tasks_only_report_tracker_completion (__main__.OpenSpecTests.test_checked_tasks_only_report_tracker_completion) ... ERROR
+test_complete_artifacts_unlock_pending_work (__main__.OpenSpecTests.test_complete_artifacts_unlock_pending_work) ... ERROR
+test_tasks_alone_do_not_unlock_implementation (__main__.OpenSpecTests.test_tasks_alone_do_not_unlock_implementation) ... ERROR
+
+======================================================================
+ERROR: test_checked_tasks_only_report_tracker_completion (__main__.OpenSpecTests.test_checked_tasks_only_report_tracker_completion)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<TIC_ROOT>/tools/test-development-chain.py", line 59, in setUp
+    shutil.copytree(ROOT / "templates/openspec/schemas" / SCHEMA, target)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Applications/ServBay/package/python/3.14/3.14.7/Python.framework/Versions/3.14/lib/python3.14/shutil.py", line 652, in copytree
+    with os.scandir(src) as itr:
+         ~~~~~~~~~~^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '<TIC_ROOT>/templates/openspec/schemas/tic-prd-sdd-tdd'
+
+======================================================================
+ERROR: test_complete_artifacts_unlock_pending_work (__main__.OpenSpecTests.test_complete_artifacts_unlock_pending_work)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<TIC_ROOT>/tools/test-development-chain.py", line 59, in setUp
+    shutil.copytree(ROOT / "templates/openspec/schemas" / SCHEMA, target)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Applications/ServBay/package/python/3.14/3.14.7/Python.framework/Versions/3.14/lib/python3.14/shutil.py", line 652, in copytree
+    with os.scandir(src) as itr:
+         ~~~~~~~~~~^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '<TIC_ROOT>/templates/openspec/schemas/tic-prd-sdd-tdd'
+
+======================================================================
+ERROR: test_tasks_alone_do_not_unlock_implementation (__main__.OpenSpecTests.test_tasks_alone_do_not_unlock_implementation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<TIC_ROOT>/tools/test-development-chain.py", line 59, in setUp
+    shutil.copytree(ROOT / "templates/openspec/schemas" / SCHEMA, target)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Applications/ServBay/package/python/3.14/3.14.7/Python.framework/Versions/3.14/lib/python3.14/shutil.py", line 652, in copytree
+    with os.scandir(src) as itr:
+         ~~~~~~~~~~^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '<TIC_ROOT>/templates/openspec/schemas/tic-prd-sdd-tdd'
+
+======================================================================
+FAIL: test_existing_prd_and_openspec_roots_are_reused (__main__.LayoutTests.test_existing_prd_and_openspec_roots_are_reused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<TIC_ROOT>/tools/test-development-chain.py", line 42, in test_existing_prd_and_openspec_roots_are_reused
+    self.assertIn('prd_root: "PRD"', adapter)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'prd_root: "PRD"' not found in '# 项目适配说明\n\n本文件由 Team-Intelligence-Center bootstrap 在首次接入时生成。现有文件归项目维护，普通安装与升级不会覆盖；请使用 `project-adapter-maintainer` 补全、审计、迁移或修复。\n\n生成时间：2026-09-21T06:53:16Z\n项目标识：`tic-chain-hs38tetm`\n项目根：当前仓库根（安装脚本不写入本机绝对路径）\n\n## 项目上下文索引\n\n结构状态：discovery-required。首次接入的自动探测只生成线索，不能证明已完成\n项目梳理。编码前按 Workflow/core.md §1.2 核实模块职责与依赖，并链接已有的\n架构/领域、产品基线/计划、契约/交接、样本/验证和运行/恢复事实源。\n\n## 项目画像\n\n- 产品 / 服务：待补充\n- 主要用户：待补充\n- 技术栈文件：未检测到常见技术栈文件\n- 主要模块目录：`docs/`\n- 包管理器推断：未检测到 Node 包管理器\n- Node 版本声明：未声明；请在项目中补充 .nvmrc、.node-version 或 package.json engines.node\n- 部署目标：待补充\n\n## Node / 前端项目详情\n\n未检测到 `package.json`。如果本项目不是 Node 项目，请在“常用命令”和“模块地图”中补充真实技术栈信息。\n\n## 项目关系\n\n- OpenSpec：已检测到 `openspec/`\n- Monorepo / 多仓线索：未检测到常见 monorepo 或多仓工作区结构\n- 规则入口：bootstrap 会生成或更新项目根 `AGENTS.md`\n\n## 产物归属与落盘\n\n请按真实情况维护。父工作区、多子项目、独立项目或多仓联动时，AI 以这里的归属为准；未确认项写“待确认”。\n\n```yaml\nartifact_ownership:\n  owner_type: project # workspace | project | subproject | external\n  owner_id: "tic-chain-hs38tetm"\n  parent_workspace: ""\n  child_projects: []\n  related_repositories: []\nartifact_roots:\n  sdd_root: "openspec/changes"\n  tdd_evidence_root: "docs/test-evidence"\n  prd_root: "docs/PRD"\n  prd_draft_root: "docs/PRD/drafts"\n  walkthrough_root: "docs/walkthroughs"\n  memory_root: "ai-harness/memory"\nverification:\n  e2e:\n    policy: risk-based # disabled | risk-based | required\n    runner: project-native # project-native | playwright-test | api-suite | manual-assisted | 待确认\n    start_command: ""\n    test_command: ""\n    base_url: ""\n    test_root: ""\n    evidence_root: "docs/test-evidence"\n    auth_mode: "待确认" # none | fixture | storage-state | interactive | external | 待确认\n    auth_state_path: ""\n    auth_state_policy: local-only\n    data_strategy: "待确认" # isolated | seeded | disposable | external | 待确认\n    setup_command: ""\n    cleanup_command: ""\n    core_journeys: []\ngit_policy:\n  profile: tic-gitflow-v1\n  authoritative_remote: origin\n  protected_branches: [master, develop]\n  direct_commit_policy: deny\n  direct_push_policy: deny\n  force_push_policy: deny\n  branch_name_policy: type-kebab-v1\n  commit_message_policy: conventional-chinese-v1\nrelease_ownership:\n  owner_type: project # workspace | project | subproject | external\n  owner_id: "tic-chain-hs38tetm"\n  release_registry_root: "docs/releases"\n  version_policy: independent # shared | independent | external\n  version_format: three-digit-patch # semver | three-digit-patch | calendar | custom\n  branch_strategy: gitflow # trunk | gitflow | project-defined\n  feature_base: develop\n  release_base: develop\n  hotfix_base: master\n  tag_policy: no-v-prefix # preserve-existing | no-v-prefix | v-prefix | custom\n  tag_type: annotated\n  back_merge_target: develop\n  deployment_trigger: "tag-push" # tag-push | manual-pipeline | external | 待确认\n```\n\nE2E 字段为空或为“待确认”时表示尚未从项目证据确认，不是要求 AI 猜测命令。`auth_state_path` 只能记录项目相对路径，`auth_state_policy=local-only` 要求认证状态保持本地并 gitignored；现有 adapter 升级时使用 `project-adapter-maintainer(mode=migrate)` 保护性补齐。\n\n## 常用命令\n\n请以项目真实命令为准。若上方 package scripts 已列出命令，优先使用其中的 lint、typecheck、test、build。\n\n```bash\n# 安装依赖\n\n# lint\n\n# 类型检查\n\n# 测试\n\n# 构建\n```\n\n## 模块地图\n\n| 区域 | 路径 | 说明 |\n| --- | --- | --- |\n| 前端 | 待补充 |  |\n| 后端 | 待补充 |  |\n| 测试 | 待补充 |  |\n| 文档 | 待补充 |  |\n\n## 风险边界\n\n列出需要额外谨慎、人工确认或回滚方案的区域：\n\n- 认证 / 权限：待补充\n- 支付 / 资金：待补充\n- 数据迁移：待补充\n- 生产配置：待补充\n- 外部集成：待补充\n\n## 本地决策\n\n记录未来 AI 会话必须延续的项目级决策：\n\n-\n'
+
+======================================================================
+FAIL: test_new_project_keeps_execution_directories_lazy (__main__.LayoutTests.test_new_project_keeps_execution_directories_lazy)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<TIC_ROOT>/tools/test-development-chain.py", line 34, in test_new_project_keeps_execution_directories_lazy
+    self.assertIn("Workflow/artifacts.md", adapter)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Workflow/artifacts.md' not found in '# 项目适配说明\n\n本文件由 Team-Intelligence-Center bootstrap 在首次接入时生成。现有文件归项目维护，普通安装与升级不会覆盖；请使用 `project-adapter-maintainer` 补全、审计、迁移或修复。\n\n生成时间：2026-09-21T06:53:16Z\n项目标识：`tic-chain-j9yf7uex`\n项目根：当前仓库根（安装脚本不写入本机绝对路径）\n\n## 项目上下文索引\n\n结构状态：discovery-required。首次接入的自动探测只生成线索，不能证明已完成\n项目梳理。编码前按 Workflow/core.md §1.2 核实模块职责与依赖，并链接已有的\n架构/领域、产品基线/计划、契约/交接、样本/验证和运行/恢复事实源。\n\n## 项目画像\n\n- 产品 / 服务：待补充\n- 主要用户：待补充\n- 技术栈文件：未检测到常见技术栈文件\n- 主要模块目录：`docs/`\n- 包管理器推断：未检测到 Node 包管理器\n- Node 版本声明：未声明；请在项目中补充 .nvmrc、.node-version 或 package.json engines.node\n- 部署目标：待补充\n\n## Node / 前端项目详情\n\n未检测到 `package.json`。如果本项目不是 Node 项目，请在“常用命令”和“模块地图”中补充真实技术栈信息。\n\n## 项目关系\n\n- OpenSpec：未检测到 `openspec/`\n- Monorepo / 多仓线索：未检测到常见 monorepo 或多仓工作区结构\n- 规则入口：bootstrap 会生成或更新项目根 `AGENTS.md`\n\n## 产物归属与落盘\n\n请按真实情况维护。父工作区、多子项目、独立项目或多仓联动时，AI 以这里的归属为准；未确认项写“待确认”。\n\n```yaml\nartifact_ownership:\n  owner_type: project # workspace | project | subproject | external\n  owner_id: "tic-chain-j9yf7uex"\n  parent_workspace: ""\n  child_projects: []\n  related_repositories: []\nartifact_roots:\n  sdd_root: "docs/sdd"\n  tdd_evidence_root: "docs/test-evidence"\n  prd_root: "docs/PRD"\n  prd_draft_root: "docs/PRD/drafts"\n  walkthrough_root: "docs/walkthroughs"\n  memory_root: "ai-harness/memory"\nverification:\n  e2e:\n    policy: risk-based # disabled | risk-based | required\n    runner: project-native # project-native | playwright-test | api-suite | manual-assisted | 待确认\n    start_command: ""\n    test_command: ""\n    base_url: ""\n    test_root: ""\n    evidence_root: "docs/test-evidence"\n    auth_mode: "待确认" # none | fixture | storage-state | interactive | external | 待确认\n    auth_state_path: ""\n    auth_state_policy: local-only\n    data_strategy: "待确认" # isolated | seeded | disposable | external | 待确认\n    setup_command: ""\n    cleanup_command: ""\n    core_journeys: []\ngit_policy:\n  profile: tic-gitflow-v1\n  authoritative_remote: origin\n  protected_branches: [master, develop]\n  direct_commit_policy: deny\n  direct_push_policy: deny\n  force_push_policy: deny\n  branch_name_policy: type-kebab-v1\n  commit_message_policy: conventional-chinese-v1\nrelease_ownership:\n  owner_type: project # workspace | project | subproject | external\n  owner_id: "tic-chain-j9yf7uex"\n  release_registry_root: "docs/releases"\n  version_policy: independent # shared | independent | external\n  version_format: three-digit-patch # semver | three-digit-patch | calendar | custom\n  branch_strategy: gitflow # trunk | gitflow | project-defined\n  feature_base: develop\n  release_base: develop\n  hotfix_base: master\n  tag_policy: no-v-prefix # preserve-existing | no-v-prefix | v-prefix | custom\n  tag_type: annotated\n  back_merge_target: develop\n  deployment_trigger: "tag-push" # tag-push | manual-pipeline | external | 待确认\n```\n\nE2E 字段为空或为“待确认”时表示尚未从项目证据确认，不是要求 AI 猜测命令。`auth_state_path` 只能记录项目相对路径，`auth_state_policy=local-only` 要求认证状态保持本地并 gitignored；现有 adapter 升级时使用 `project-adapter-maintainer(mode=migrate)` 保护性补齐。\n\n## 常用命令\n\n请以项目真实命令为准。若上方 package scripts 已列出命令，优先使用其中的 lint、typecheck、test、build。\n\n```bash\n# 安装依赖\n\n# lint\n\n# 类型检查\n\n# 测试\n\n# 构建\n```\n\n## 模块地图\n\n| 区域 | 路径 | 说明 |\n| --- | --- | --- |\n| 前端 | 待补充 |  |\n| 后端 | 待补充 |  |\n| 测试 | 待补充 |  |\n| 文档 | 待补充 |  |\n\n## 风险边界\n\n列出需要额外谨慎、人工确认或回滚方案的区域：\n\n- 认证 / 权限：待补充\n- 支付 / 资金：待补充\n- 数据迁移：待补充\n- 生产配置：待补充\n- 外部集成：待补充\n\n## 本地决策\n\n记录未来 AI 会话必须延续的项目级决策：\n\n-\n'
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.495s
+
+FAILED (failures=2, errors=3)
