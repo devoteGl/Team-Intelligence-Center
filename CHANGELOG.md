@@ -2,7 +2,7 @@
 
 本文件记录 Team-Intelligence-Center 公开版本。版本详情见 `docs/releases/<version>/README.md`。
 
-## 0.5.4（未发布）
+## 0.5.4 - 2026-09-29
 
 ### Changed
 

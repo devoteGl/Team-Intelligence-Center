@@ -110,7 +110,7 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
 
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/update.sh \
-  --ref 0.5.3 \
+  --ref 0.5.4 \
   --project /path/to/project
 ```
 

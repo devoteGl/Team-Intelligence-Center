@@ -195,16 +195,13 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
   --project /path/to/project
 ```
 
-固定到已发布的 0.5.3：
+固定到已发布的 0.5.4：
 
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/update.sh \
-  --ref 0.5.3 \
+  --ref 0.5.4 \
   --project /path/to/project
 ```
-
-0.5.4 当前未发布，尚无该版本 tag；本机采用当前修订时使用 `--channel current --no-pull`，
-不要将未生成的版本号当作已存在的 Git ref。
 
 `--no-pull`、`--no-global` 和 `--no-project` 可分别关闭规则源更新、Codex
 全局 wrapper 刷新和项目入口刷新。

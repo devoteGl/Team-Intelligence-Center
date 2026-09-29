@@ -378,9 +378,9 @@ else
 fi
 rm -f "$template_stack_scan"
 
-if grep -Fq "当前版本为 \`$version_file\`" README.md &&
+if grep -Fq "当前已发布版本为 \`$version_file\`" README.md &&
    grep -q '0.1.0.*0.2.0.*0.2.1' README.md &&
-   grep -q '`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3` 已归档' README.md &&
+   grep -q '`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4` 已归档' README.md &&
    grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.3"' manifest.json &&
    [ ! -e docs/releases/0.4.0 ] &&
    [ ! -e docs/test-evidence/tic-0.4.0 ] &&
@@ -1223,8 +1223,8 @@ if grep -q 'one_command_user_update' manifest.json &&
    grep -q 'latest_semver_tag' tools/update.sh &&
    grep -q 'TargetRef' tools/update.ps1 &&
    grep -q -- '--channel current' USAGE.md &&
-   grep -q -- '--ref 0.5.3' USAGE.md &&
-   grep -q -- '--ref 0.5.3' docs/automation.md &&
+   grep -q -- "--ref $version_file" USAGE.md &&
+   grep -q -- "--ref $version_file" docs/automation.md &&
    grep -q 'install-codex-global.sh' tools/update.sh &&
    grep -q 'install.sh' tools/update.sh; then
   pass "stable, current, and explicit-ref update paths are declared"
