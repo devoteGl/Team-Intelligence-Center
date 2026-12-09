@@ -11,14 +11,15 @@
 
 1. 从当前目录向上定位项目根；若同级 gitignored `.tic-rules.local` 明确声明
    `rules_source=local_config`，且非空 `rules_dir=` 可访问并包含
-   `Workflow/core.md`，优先使用该分支无关的本机规则源；
+   `Workflow/core.md`（以及 `Workflow/dispatch.md` 作为入口），优先使用该分支无关的本机规则源；
 2. 否则读取 `.tic-rules.lock` 的非空 `rules_path=` 项目相对路径；
 3. 否则读取 `.tic-rules.local` 的非空 `rules_dir=`；
 4. 否则读取项目 `AGENTS.md` 的规则源说明；
 5. 只有用户明确调用 TIC capability 时才用本 Loader 的默认规则源兜底。
 
 未接入 TIC 的项目不自动启用 TIC。已接入项目以
-`<rules_dir>/Workflow/core.md` 为唯一 workflow 事实源。
+先读 `<rules_dir>/Workflow/dispatch.md` 确定任务路由与决策维度；
+深水区规则查阅 `<rules_dir>/Workflow/core.md`。
 
 ## 工作边界
 

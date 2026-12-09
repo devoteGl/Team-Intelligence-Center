@@ -7,7 +7,8 @@
 
 ### Workflow Core
 
-[`Workflow/core.md`](Workflow/core.md) 是唯一的通用决策源，回答：
+Agent 入口为 [`Workflow/dispatch.md`](Workflow/dispatch.md)，读完即可
+开始执行；深水区规则查阅 [`Workflow/core.md`](Workflow/core.md)，回答：
 
 - 需要多深的计划？
 - 哪个具体动作需要确认？

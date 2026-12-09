@@ -1,4 +1,5 @@
 {
+  "_note": "本文件是 validate-pack.sh 和校验脚本的测试 fixture，不是 Agent 上下文。Agent 不读此文件；路由和决策以 dispatch.md 为准。",
   "schema": "tic_workflow_scenarios.v2",
   "dimensions": [
     "planning_depth",

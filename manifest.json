@@ -9,6 +9,7 @@
   "automation_policy": {
     "principle": "outcome first, native execution by default, protect only concrete actions, require evidence for claims",
     "workflow_core": "Workflow/core.md",
+    "workflow_dispatch": "Workflow/dispatch.md",
     "project_context_policy": "workflow_core_1.2; read_project_map_and_relevant_architecture_before_coding; verify_or_repair_missing_context; placeholders_are_not_readiness",
     "implementation_design_policy": "workflow_core_1.3; justify_placement_reuse_dependencies_and_compatibility_before_implementation_and_in_review",
     "acceptance_traceability_policy": "workflow_core_2.1; link_existing_requirements_tasks_implementation_and_evidence; samples_do_not_close_parent_goals",
@@ -136,6 +137,7 @@
   "source_assets": {
     "changelog": "CHANGELOG.md",
     "workflow_core": "Workflow/core.md",
+    "workflow_dispatch": "Workflow/dispatch.md",
     "capability_schema": "Workflow/capability-schema.md",
     "behavior_scenarios": "Workflow/scenarios.json",
     "release_archive_dir": "docs/releases",

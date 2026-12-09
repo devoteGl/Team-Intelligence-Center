@@ -20,7 +20,8 @@ Skills 按事实选择，工具可以替换，额外产物须有明确消费者�
 
 规则与交付入口：
 
-- [Workflow Core](Workflow/core.md)：执行条件与动作边界；
+- [Dispatch（Agent 入口）](Workflow/dispatch.md)：任务路由、决策维度与 Skill 速查；
+- [Workflow Core（深水区参考）](Workflow/core.md)：执行条件与动作边界；
 - [产物落档规则](Workflow/artifacts.md)：目录、归属、追溯和归档；
 - [Capability Contract](Workflow/capability-schema.md)、[行为场景](Workflow/scenarios.json)；
 - [Git 规则](Global-Rules/git-rules.md)；

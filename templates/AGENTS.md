@@ -5,11 +5,12 @@
 ## 规则源
 
 若 gitignored `.tic-rules.local` 明确声明 `rules_source=local_config`，且
-非空 `rules_dir=` 可访问并包含 `Workflow/core.md`，优先使用该分支无关的
+非空 `rules_dir=` 可访问并包含 `Workflow/core.md`（以及 `Workflow/dispatch.md` 作为入口），优先使用该分支无关的
 本机规则源；否则按
 `.tic-rules.lock` 的非空 `rules_path=`（项目相对路径）、`.tic-rules.local`
 的 `rules_dir=`、开发者 Loader 的顺序定位规则源。
-`Workflow/core.md` 是唯一 workflow 事实源。
+先读 `Workflow/dispatch.md` 确定任务路由与决策维度；深水区规则查阅
+`Workflow/core.md`。
 
 ## 默认协作
 

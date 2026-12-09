@@ -1,8 +1,12 @@
-# TIC Workflow Core
+# TIC Workflow Core — 深水区参考
 
-本文件是 TIC 工作方式的唯一决策事实源。它约束边界，不接管 Agent 的逐步
-执行，也不维护总控入口或固定 Skill 调用链。研发遵循 PRD → SDD → TDD 的
-事实依赖，按可验收功能切片循环；五个决策维度控制展开程度和动作边界。
+> **先读 [dispatch.md](dispatch.md)。** 本文件是深水区参考手册，仅在 dispatch 触发时
+> 按需读取对应章节。普通任务不读此文件。
+
+本文件约束边界，不接管 Agent 的逐步执行，也不维护总控入口或固定 Skill
+调用链。研发遵循 PRD → SDD → TDD 的事实依赖，按可验收功能切片循环；五个
+决策维度控制展开程度和动作边界，其中 Agent 每次任务只显式判断
+`execution_authority` 和 `verification_scope`，其余维度由任务分支自动推导。
 
 ## 1. 默认行为
 
@@ -81,9 +85,12 @@ PRD 定义用户结果、业务规则和验收；SDD（规格驱动开发）将�
 任务维护既有 tasks 的对应关系。目录与归属按 [产物落档规则](artifacts.md)。
 三个环节的就绪检查不自动增加人工审批；确认与授权仍按 §1.1、§2.2 判断。
 
-## 2. 五个独立决策维度
+## 2. 五个决策维度
 
-这五个维度分别判断，不得用一个综合“任务等级”替代。
+以下五个维度中，Agent 每次任务只显式判断 `execution_authority` 和
+`verification_scope`；`planning_depth`、`review_level`、`fact_persistence`
+由 [dispatch.md](dispatch.md) 的任务分支自动推导。各维度完整定义保留如下，
+供深水区参考和校验脚本使用。
 
 ### 2.1 `planning_depth`
 

@@ -145,9 +145,10 @@ AI 不默认执行分支、提交、推送、合并、tag 或发布。明确要�
 
 可提交文件不保存个人绝对路径。若 gitignored `.tic-rules.local` 明确声明
 `rules_source=local_config`，且非空 `rules_dir=` 可访问并包含
-`Workflow/core.md`，优先使用该分支无关的本机规则源；否则读取
+`Workflow/core.md`（以及 `Workflow/dispatch.md` 作为入口），优先使用该分支无关的本机规则源；否则读取
 `.tic-rules.lock` 的非空 `rules_path=`，再回退到 `.tic-rules.local` 的
 `rules_dir=`。
 
-项目完整决策规则位于规则源的 `Workflow/core.md`；capability metadata
+项目完整决策规则：Agent 先读规则源的 `Workflow/dispatch.md`，
+深水区规则查阅 `Workflow/core.md`；capability metadata
 位于 `Workflow/capability-schema.md`。

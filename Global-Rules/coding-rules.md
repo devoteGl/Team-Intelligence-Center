@@ -10,8 +10,9 @@ Git 分支、commit message、长期分支保护、版本、tag、回灌和 subm
 
 ## 0. Workflow 事实源
 
-TIC 的默认工作方式以 `Workflow/core.md` 为唯一决策事实源。能力 metadata
-以 `Workflow/capability-schema.md` 为准。
+TIC 的默认工作方式：先读 `Workflow/dispatch.md` 确定任务路由与决策维度；
+深水区规则查阅 `Workflow/core.md`。能力 metadata 以
+`Workflow/capability-schema.md` 为准。
 
 核心行为：
 

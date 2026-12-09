@@ -75,6 +75,7 @@ require_file templates/codex-global/skills/tic-prd-review/SKILL.md
 require_file templates/codex-global/skills/tic-post-dev-prd-sync/SKILL.md
 require_dir Workflow
 require_file Workflow/core.md
+require_file Workflow/dispatch.md
 require_file Workflow/capability-schema.md
 require_file Workflow/scenarios.json
 require_file Workflow/artifacts.md
@@ -237,6 +238,21 @@ if [ -f Workflow/core.md ] &&
   pass "workflow core separates task contract, planning, authority, verification, review, and persistence"
 else
   fail "workflow core must use the five independent decision dimensions"
+fi
+
+if [ -f Workflow/dispatch.md ] &&
+   grep -q '唯一入口' Workflow/dispatch.md &&
+   grep -q '三取一任务路由' Workflow/dispatch.md &&
+   grep -q 'quick' Workflow/dispatch.md &&
+   grep -q 'standard' Workflow/dispatch.md &&
+   grep -q 'protected' Workflow/dispatch.md &&
+   grep -q 'execution_authority' Workflow/dispatch.md &&
+   grep -q 'verification_scope' Workflow/dispatch.md &&
+   grep -q 'Skill 速查' Workflow/dispatch.md &&
+   grep -q '深水区触发条件' Workflow/dispatch.md; then
+  pass "dispatch.md provides the agent entry point with routing, dimensions, and skill index"
+else
+  fail "dispatch.md must be the agent entry point with task routing and decision dimensions"
 fi
 
 scenario_block() {
