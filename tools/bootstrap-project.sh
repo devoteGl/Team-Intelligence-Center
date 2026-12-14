@@ -20,7 +20,7 @@ Usage:
 Options:
   --dry-run        Show planned writes without changing files.
   --yes, -y        Skip interactive confirmation.
-  --force          Refresh generated entrypoint docs after backup; preserve an existing project adapter.
+  --force          Refresh recognized generated files; preserve customized files and the project adapter.
   --regenerate-adapter
                    Replace an existing project adapter with a newly detected profile after backup.
   --rules-dir PATH Path to Team-Intelligence-Center. Project-local paths are recorded as relative; external paths are written only to .tic-rules.local.
@@ -228,11 +228,56 @@ migrate_legacy_tic_codex_skills() {
   remove_legacy_tic_codex_skill "git-flow-operator"
 }
 
+normalize_managed_text() {
+  TIC_NORMALIZE_DIR="$RULES_DIR" perl -0777 -pe '
+    s/\r\n/\n/g; s/^\xEF\xBB\xBF//;
+    s/\Q$ENV{TIC_NORMALIZE_DIR}\E/{{TIC_RULES_DIR}}/g;
+    s/^((?:Rules source:|规则来源：)[ \t]*`)[^`\r\n]*`/${1}{{TIC_RULES_DIR}}`/mg;
+    s/^((?:Rules version:|规则版本：)[ \t]*`)[0-9]+\.[0-9]+\.[0-9]+`/${1}{{TIC_VERSION}}`/mg;
+    s/^\s+|\s+$//g;
+  ' "$1"
+}
+
+known_managed_template() {
+  local target="$1" template="$2" normalized actual current
+  normalized="$(mktemp)"
+  normalize_managed_text "$target" > "$normalized"
+  actual="$(sha256_file "$normalized")"
+  normalize_managed_text "$PACKAGE_ROOT/$template" > "$normalized"
+  current="$(sha256_file "$normalized")"
+  rm -f "$normalized"
+  [ "$actual" = "$current" ] ||
+    grep -Fxq "$template|$actual" "$PACKAGE_ROOT/tools/managed-template-history.sha256"
+}
+
+engineering_sources() {
+  local name
+  render_template "$PACKAGE_ROOT/templates/ai-harness/engineering-baseline.md"
+  printf '\n已发现的规范候选（读取后核实适用范围）：\n'
+  for name in AGENTS.md CLAUDE.md CODING_STANDARDS.md CONTRIBUTING.md docs/CODING_STANDARDS.md; do
+    if [ -f "$PROJECT_ROOT/$name" ]; then
+      printf -- '- [%s](../%s)\n' "$name" "$name"
+    fi
+  done
+}
+
 merge_agents() {
   local template="$PACKAGE_ROOT/templates/AGENTS.md"
   local target="$PROJECT_ROOT/AGENTS.md"
   local rendered block tmp
 
+  if [ -L "$target" ]; then
+    plan "preserve linked AGENTS.md"
+    return
+  fi
+  if [ -f "$target" ] && ! BEGIN="$BEGIN_MARKER" END="$END_MARKER" perl -0777 -ne '
+    my $starts = () = /\Q$ENV{BEGIN}\E/g;
+    my $ends = () = /\Q$ENV{END}\E/g;
+    exit 1 if ($starts || $ends) && !($starts == 1 && $ends == 1 && /\Q$ENV{BEGIN}\E.*?\Q$ENV{END}\E/s);
+  ' "$target"; then
+    plan "preserve malformed or duplicate TIC markers in AGENTS.md"
+    return
+  fi
   rendered="$(mktemp)"
   block="$(mktemp)"
   tmp="$(mktemp)"
@@ -249,6 +294,14 @@ merge_agents() {
       cp "$block" "$target"
     fi
   elif grep -Fq "$BEGIN_MARKER" "$target" && grep -Fq "$END_MARKER" "$target"; then
+    BEGIN="$BEGIN_MARKER" END="$END_MARKER" perl -0777 -ne '
+      if (/\Q$ENV{BEGIN}\E(.*?)\Q$ENV{END}\E/s) { print $1 }
+    ' "$target" > "$tmp"
+    if ! known_managed_template "$tmp" "templates/AGENTS.md"; then
+      plan "preserve customized TIC block in AGENTS.md; review project restrictions before migration"
+      rm -f "$rendered" "$block" "$tmp"
+      return
+    fi
     plan "replace TIC block in AGENTS.md"
     if [ "$DRY_RUN" -eq 0 ]; then
       backup_file "$target"
@@ -259,9 +312,9 @@ merge_agents() {
         open my $fh, "<", $block_file or die $!;
         local $/;
         my $block = <$fh>;
-        if (!s/$begin.*?$end[ \t]*(?:\r?\n[ \t]*)*\z/$block/s) {
-          s/$begin.*?$end(?:\r?\n)?/$block/s;
-        }
+        $block =~ s/\n\z//;
+        s/$begin.*?$end/$block/s;
+        s/($end\r?\n)(?:[ \t]*\r?\n)+\z/$1/;
       ' "$target"
     fi
   else
@@ -285,8 +338,17 @@ install_template_file() {
   local dst="$2"
   local rel="${dst#$PROJECT_ROOT/}"
 
+  if [ -L "$dst" ]; then
+    plan "preserve linked template $rel"
+    return
+  fi
   if [ -e "$dst" ] && [ "$FORCE" -eq 0 ]; then
     plan "skip existing $rel"
+    return
+  fi
+
+  if [ -e "$dst" ] && ! known_managed_template "$dst" "${src#$PACKAGE_ROOT/}"; then
+    plan "preserve customized template $rel"
     return
   fi
 
@@ -604,6 +666,8 @@ generate_project_adapter_content() {
 项目梳理。编码前按 Workflow/core.md §1.2 核实模块职责与依赖，并链接已有的
 架构/领域、产品基线/计划、契约/交接、样本/验证和运行/恢复事实源。
 
+$(engineering_sources)
+
 ## 项目画像
 
 - 产品 / 服务：待补充
@@ -646,11 +710,20 @@ verification:
   e2e:
     policy: risk-based # disabled | risk-based | required
     runner: project-native # project-native | playwright-test | api-suite | manual-assisted | 待确认
+    exploration_provider: host-native # host-native | project-native | playwright-cli | playwright-mcp | midscene | manual-assisted | 待确认
+    exploration_command: ""
+    environment: "待确认" # local | test | staging | external | 待确认
     start_command: ""
+    readiness_command: ""
     test_command: ""
+    smoke_command: ""
+    browser_config_path: "" # 项目相对路径；浏览器与视口以该配置为准
+    mock_policy: "待确认" # none | ui-only | mixed | 待确认
+    mock_scope: []
     base_url: ""
     test_root: ""
     evidence_root: "docs/test-evidence"
+    report_path: "" # 项目相对路径；原始报告需脱敏再进入证据目录
     auth_mode: "待确认" # none | fixture | storage-state | interactive | external | 待确认
     auth_state_path: ""
     auth_state_policy: local-only
@@ -668,22 +741,28 @@ git_policy:
   branch_name_policy: type-kebab-v1
   commit_message_policy: conventional-chinese-v1
 release_ownership:
-  owner_type: $owner_type # workspace | project | subproject | external
-  owner_id: "$project_name"
+  owner_type: "待确认" # workspace | project | subproject | external | 待确认
+  owner_id: "待确认"
   release_registry_root: "docs/releases"
   version_policy: independent # shared | independent | external
   version_format: three-digit-patch # semver | three-digit-patch | calendar | custom
   branch_strategy: gitflow # trunk | gitflow | project-defined
   feature_base: develop
   release_base: develop
+  release_target: master
   hotfix_base: master
   tag_policy: no-v-prefix # preserve-existing | no-v-prefix | v-prefix | custom
   tag_type: annotated
   back_merge_target: develop
-  deployment_trigger: "tag-push" # tag-push | manual-pipeline | external | 待确认
+  deployment_source: tag # 正式发布来源，按项目确认的例外调整
+  deployment_trigger: "待确认" # tag-push | manual-pipeline | external，按实际流水线核实
 \`\`\`
 
 E2E 字段为空或为“待确认”时表示尚未从项目证据确认，不是要求 AI 猜测命令。\`auth_state_path\` 只能记录项目相对路径，\`auth_state_policy=local-only\` 要求认证状态保持本地并 gitignored；现有 adapter 升级时使用 \`project-adapter-maintainer(mode=migrate)\` 保护性补齐。
+
+\`exploration_provider\` 记录探索与排查工具，\`runner\` 记录可重复套件；默认值仅表示
+选择策略，工具是否可用须核实。命令从项目实际入口提取，浏览器与视口链接配置，
+mock 范围随证据披露。工具选择和回归形成方法见规则源 \`Skills/e2e-verification.md\`。
 
 落档规则见解析出的规则源 Workflow/artifacts.md：PRD 按产品、SDD/任务按 change-id、
 证据按 change-id/runs/run-id、发布按版本组织。以上路径仅为新 adapter 的默认索引；
@@ -758,6 +837,11 @@ install_project_adapter() {
 
 write_lock() {
   local target="$PROJECT_ROOT/.tic-rules.lock"
+  if [ "$RULES_SOURCE_MODE" = local_config ] && [ -f "$target" ] &&
+     grep -Eq '^rules_path=.+$' "$target"; then
+    plan "preserve project-relative fallback in .tic-rules.lock"
+    return
+  fi
   plan "write .tic-rules.lock"
   if [ "$DRY_RUN" -eq 0 ]; then
     local tmp line
@@ -787,11 +871,40 @@ EOF
   fi
 }
 
+validate_local_config() {
+  local target="$PROJECT_ROOT/.tic-rules.local"
+  if [ -L "$PROJECT_ROOT/.tic-rules.lock" ]; then
+    echo "Linked .tic-rules.lock is project-owned; preserve its shared source." >&2
+    return 1
+  fi
+  if [ -L "$target" ]; then
+    if [ -f "$target" ] && grep -Fxq "rules_dir=$RULES_DIR" "$target" &&
+       grep -Fxq "rules_source=$RULES_SOURCE_MODE" "$target"; then
+      return 0
+    fi
+    echo "Linked .tic-rules.local does not match the requested source; preserve it and update its owner explicitly." >&2
+    return 1
+  fi
+}
+
 write_local_config() {
   local target="$PROJECT_ROOT/.tic-rules.local"
+  validate_local_config
+  if [ -L "$target" ]; then
+    plan "preserve matching symlink .tic-rules.local and its shared owner file"
+    return
+  fi
+  if [ -f "$target" ] && grep -Fxq "rules_dir=$RULES_DIR" "$target" &&
+     grep -Fxq "rules_source=$RULES_SOURCE_MODE" "$target" &&
+     grep -Fxq "rules_path=$RULES_PROJECT_PATH" "$target"; then
+    plan "preserve matching .tic-rules.local"
+    return
+  fi
   plan "write .tic-rules.local"
   if [ "$DRY_RUN" -eq 0 ]; then
-    cat > "$target" <<EOF
+    local tmp
+    tmp="$(mktemp)"
+    cat > "$tmp" <<EOF
 # Local Team-Intelligence-Center resolver.
 # This file is machine-specific and must not be committed.
 rules_dir=$RULES_DIR
@@ -799,6 +912,11 @@ rules_source=$RULES_SOURCE_MODE
 rules_path=$RULES_PROJECT_PATH
 updated_at=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 EOF
+    if [ -f "$target" ]; then
+      backup_file "$target"
+      sed '/^rules_dir=/d; /^rules_source=/d; /^rules_path=/d; /^updated_at=/d; /^# Local Team-Intelligence-Center resolver\.$/d; /^# This file is machine-specific and must not be committed\.$/d; /^$/d' "$target" >> "$tmp"
+    fi
+    mv "$tmp" "$target"
   fi
 }
 
@@ -888,6 +1006,7 @@ report_git_durability() {
   fi
 }
 
+validate_local_config
 migrate_legacy_tic_codex_skills
 merge_agents
 install_template_file "$PACKAGE_ROOT/templates/docs/ai-rules-usage.md" "$PROJECT_ROOT/docs/ai-rules-usage.md"

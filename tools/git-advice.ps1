@@ -410,7 +410,7 @@ if ($branchPrefix -in @("release", "hotfix")) {
     } elseif ($configuredTagPolicy -eq "preserve-existing" -and $tagStyle -eq "legacy-v-prefix") {
         $suggestedTag = "v$nextVersion"
     } elseif ($configuredTagPolicy -eq "preserve-existing" -and $tagStyle -eq "mixed") {
-        $suggestedTag = "needs-user-decision:mixed"
+        $suggestedTag = "unresolved:mixed"
     }
 } else {
     $suggestedBranch = "$branchPrefix/$slug"
@@ -506,6 +506,9 @@ if ($branchPrefix -notin @("release", "hotfix")) {
 Write-Host ""
 Write-Host "Read-only recommendations:"
 Write-Host "- Run $remoteFetchRequired before creating any task/release/hotfix branch or trusting version/tag advice."
+if ($branchPrefix -in @("release", "hotfix")) {
+    Write-Host "- For an authorized rollout follow Workflow/release.md and tools/release-check.py. Refresh refs before each write and verify the deployed tag and back-merge."
+}
 if ($basePolicySource -eq "fallback:gitflow-candidate") {
     Write-Host "- No explicit project base was found; treat $expectedBase as a Git Flow candidate and confirm it before branch creation."
 }
@@ -517,15 +520,17 @@ if ($baseBranchSyncStatus -ne "up-to-date") {
     Write-Host "- Resolve base branch sync status before creating a branch: $expectedBase is $baseBranchSyncStatus against $baseLabel."
 }
 if ($suggestedBranchExistsLocal -eq "yes" -or $suggestedBranchExistsRemote -eq "yes" -or $suggestedBranchDiverged -eq "yes") {
-    Write-Host "- Suggested branch is already present or diverged locally/remotely; pause for user decision."
+    Write-Host "- Suggested branch is already present or diverged locally/remotely; inspect ownership and ancestry, preserve unrelated work, and reuse existing authorization. Ask only about unresolved targets, unsafe conflicts, or expanded scope under Workflow/core.md section 2.2."
 }
 if ($branchPrefix -notin @("release", "hotfix") -and $slugStatus -eq "needs_business_slug") {
     Write-Host "- Provide an issue id or short English business slug before creating the task branch."
 }
-if ($configuredTagPolicy -eq "preserve-existing" -and $tagStyle -eq "mixed") {
-    Write-Host "- Existing tags mix v-prefix and no-v styles; pause and ask the user to decide the tag policy."
-} elseif ($tagStyle -eq "legacy-v-prefix") {
-    Write-Host "- Existing tags use v-prefix style; the suggested tag preserves that style."
+if ($branchPrefix -in @("release", "hotfix")) {
+    if ($configuredTagPolicy -eq "preserve-existing" -and $tagStyle -eq "mixed") {
+        Write-Host "- Existing tag styles differ; resolve the release tag from project policy and existing authorization. Ask only if that target remains unresolved."
+    } elseif ($tagStyle -eq "legacy-v-prefix") {
+        Write-Host "- Existing tags use v-prefix style; the suggested tag preserves that style."
+    }
 }
 if ($changedCount -gt 0) {
     Write-Host "- Review existing working tree changes before editing or staging."

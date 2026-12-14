@@ -19,7 +19,7 @@ Defaults:
 
 Options:
   -Preview      Show planned writes without changing files.
-  -Refresh      Refresh generated entrypoint docs after backup; preserve the project adapter.
+  -Refresh      Refresh recognized generated files; preserve customized files and the project adapter.
   -RegenerateAdapter
                 Explicitly replace the project adapter with a newly detected profile after backup.
   -RulesDir     Path to Team-Intelligence-Center. Project-local paths are committed as relative; external paths stay local.

@@ -1,0 +1,86 @@
+{
+  "definitions": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "sha": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "fingerprints": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/definitions/sha" } },
+    "level": { "enum": ["fixture", "service", "cross-service", "target-environment"] },
+    "coverage": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/text" } },
+    "contract": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "id", "outcome", "inputs", "protected_inputs", "checks", "decisions", "repair_policy"],
+      "properties": {
+        "version": { "const": 1 },
+        "id": { "$ref": "#/definitions/text" },
+        "outcome": { "$ref": "#/definitions/text" },
+        "inputs": { "$ref": "#/definitions/coverage" },
+        "protected_inputs": { "$ref": "#/definitions/fingerprints" },
+        "checks": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["id", "kind", "evidence_level", "covers"],
+            "properties": {
+              "id": { "$ref": "#/definitions/text" },
+              "kind": { "enum": ["test", "review"] },
+              "evidence_level": { "$ref": "#/definitions/level" },
+              "covers": { "$ref": "#/definitions/coverage" }
+            }
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["id", "question", "resolved"],
+            "properties": {
+              "id": { "$ref": "#/definitions/text" },
+              "question": { "$ref": "#/definitions/text" },
+              "resolved": { "type": "boolean" },
+              "basis": { "$ref": "#/definitions/text" }
+            }
+          }
+        },
+        "repair_policy": {
+          "type": "object", "additionalProperties": false,
+          "required": ["max_attempts", "no_progress_limit"],
+          "properties": {
+            "max_attempts": { "type": "integer", "minimum": 1 },
+            "no_progress_limit": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
+    "report": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "contract_sha256", "inputs", "checks"],
+      "properties": {
+        "version": { "const": 1 },
+        "contract_sha256": { "$ref": "#/definitions/sha" },
+        "inputs": { "$ref": "#/definitions/fingerprints" },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["id", "result", "source", "evidence_level", "covers", "details", "artifacts"],
+            "properties": {
+              "id": { "$ref": "#/definitions/text" },
+              "result": { "enum": ["passed", "failed", "partial", "blocked"] },
+              "source": { "enum": ["program", "model", "human"] },
+              "evidence_level": { "$ref": "#/definitions/level" },
+              "covers": { "$ref": "#/definitions/coverage" },
+              "details": { "$ref": "#/definitions/text" },
+              "artifacts": {
+                "type": "array", "minItems": 1,
+                "items": {
+                  "type": "object", "additionalProperties": false,
+                  "required": ["path", "sha256"],
+                  "properties": { "path": { "$ref": "#/definitions/text" }, "sha256": { "$ref": "#/definitions/sha" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

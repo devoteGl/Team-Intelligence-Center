@@ -78,6 +78,7 @@ CODEX_HOME="$(mkdir -p "$CODEX_HOME" && cd "$CODEX_HOME" && pwd)"
 RULES_DIR="${RULES_DIR:-$PACKAGE_ROOT}"
 RULES_DIR="$(cd "$RULES_DIR" && pwd)"
 VERSION="$(tr -d '[:space:]' < "$PACKAGE_ROOT/VERSION" 2>/dev/null || echo unknown)"
+RESOLVE_STEP="$(cat "$PACKAGE_ROOT/templates/codex-global/resolve.md")"
 BEGIN_MARKER="<!-- TIC_CODEX_GLOBAL_BEGIN -->"
 END_MARKER="<!-- TIC_CODEX_GLOBAL_END -->"
 planned=()
@@ -88,7 +89,8 @@ plan() {
 
 render_template() {
   local src="$1"
-  TIC_RULES_DIR="$RULES_DIR" TIC_VERSION="$VERSION" perl -pe '
+  TIC_RULES_DIR="$RULES_DIR" TIC_VERSION="$VERSION" TIC_RESOLVE="$RESOLVE_STEP" perl -pe '
+    s/\{\{TIC_RESOLVE\}\}/$ENV{TIC_RESOLVE}/g;
     s/\{\{TIC_RULES_DIR\}\}/$ENV{TIC_RULES_DIR}/g;
     s/\{\{TIC_VERSION\}\}/$ENV{TIC_VERSION}/g;
   ' "$src"
@@ -235,6 +237,7 @@ merge_global_agents() {
         open my $fh, "<", $block_file or die $!;
         local $/;
         my $block = <$fh>;
+        $block =~ s/\n\z//;
         s/$begin.*?$end/$block/s;
       ' "$target"
     fi

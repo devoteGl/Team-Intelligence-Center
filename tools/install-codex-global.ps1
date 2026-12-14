@@ -47,6 +47,7 @@ $CodexHome = (Resolve-Path -LiteralPath $CodexHome).Path
 $RulesDir = (Resolve-Path -LiteralPath $RulesDir).Path
 $VersionPath = Join-Path $PackageRoot "VERSION"
 $Version = if (Test-Path -LiteralPath $VersionPath) { (Get-Content -LiteralPath $VersionPath -Raw -Encoding UTF8).Trim() } else { "unknown" }
+$ResolveStep = (Get-Content -LiteralPath (Join-Path $PackageRoot "templates/codex-global/resolve.md") -Raw -Encoding UTF8).TrimEnd()
 $BeginMarker = "<!-- TIC_CODEX_GLOBAL_BEGIN -->"
 $EndMarker = "<!-- TIC_CODEX_GLOBAL_END -->"
 $Stamp = Get-Date -Format "yyyyMMddHHmmss"
@@ -65,6 +66,7 @@ function Add-Plan {
 function Render-Template {
     param([string]$Source)
     $content = Get-Content -LiteralPath $Source -Raw -Encoding UTF8
+    $content = $content.Replace("{{TIC_RESOLVE}}", $ResolveStep)
     $content = $content.Replace("{{TIC_RULES_DIR}}", $RulesDir)
     $content = $content.Replace("{{TIC_VERSION}}", $Version)
     return $content
@@ -207,13 +209,13 @@ function Remove-LegacyGlobalTicSkills {
 function Merge-GlobalAgents {
     $template = Join-Path $PackageRoot "templates/codex-global/AGENTS.md"
     $target = Join-Path $CodexHome "AGENTS.md"
-    $rendered = Render-Template $template
+    $rendered = (Render-Template $template).TrimEnd("`r", "`n")
     $block = "$BeginMarker`r`n$rendered`r`n$EndMarker`r`n"
 
     if (-not (Test-Path -LiteralPath $target)) {
         Add-Plan "create AGENTS.md global TIC loader"
         if (-not $DryRun) {
-            Set-Content -LiteralPath $target -Value $block -Encoding UTF8
+            Set-Content -LiteralPath $target -Value $block -Encoding UTF8 -NoNewline
         }
         return
     }
@@ -224,15 +226,15 @@ function Merge-GlobalAgents {
         if (-not $DryRun) {
             Backup-File $target
             $pattern = [regex]::Escape($BeginMarker) + ".*?" + [regex]::Escape($EndMarker)
-            $updated = [regex]::Replace($existing, $pattern, $block.TrimEnd(), [System.Text.RegularExpressions.RegexOptions]::Singleline)
-            Set-Content -LiteralPath $target -Value $updated -Encoding UTF8
+            $updated = [regex]::Replace($existing, $pattern, $block.TrimEnd().Replace('$', '$$'), [System.Text.RegularExpressions.RegexOptions]::Singleline)
+            Set-Content -LiteralPath $target -Value $updated -Encoding UTF8 -NoNewline
         }
     } else {
         Add-Plan "append TIC loader block to existing AGENTS.md"
         if (-not $DryRun) {
             Backup-File $target
-            $updated = $existing.TrimEnd() + "`r`n`r`n" + $block
-            Set-Content -LiteralPath $target -Value $updated -Encoding UTF8
+            $updated = $existing + "`r`n`r`n" + $block
+            Set-Content -LiteralPath $target -Value $updated -Encoding UTF8 -NoNewline
         }
     }
 }

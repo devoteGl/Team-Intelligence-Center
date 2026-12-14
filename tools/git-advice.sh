@@ -346,7 +346,7 @@ if [ "$branch_prefix" = "release" ] || [ "$branch_prefix" = "hotfix" ]; then
   elif [ "$configured_tag_policy" = "preserve-existing" ] && [ "$tag_style" = "legacy-v-prefix" ]; then
     suggested_tag="v$next_version"
   elif [ "$configured_tag_policy" = "preserve-existing" ] && [ "$tag_style" = "mixed" ]; then
-    suggested_tag="needs-user-decision:mixed"
+    suggested_tag="unresolved:mixed"
   fi
 else
   suggested_branch="$branch_prefix/$slug"
@@ -432,6 +432,9 @@ fi
 echo
 echo "Read-only recommendations:"
 echo "- Run $remote_fetch_required before creating any task/release/hotfix branch or trusting version/tag advice."
+if [ "$branch_prefix" = "release" ] || [ "$branch_prefix" = "hotfix" ]; then
+  echo "- For an authorized rollout follow Workflow/release.md and tools/release-check.py. Refresh refs before each write and verify the deployed tag and back-merge."
+fi
 if [ "$base_policy_source" = "fallback:gitflow-candidate" ]; then
   echo "- No explicit project base was found; treat $expected_base as a Git Flow candidate and confirm it before branch creation."
 fi
@@ -442,15 +445,17 @@ if [ "$base_branch_sync_status" != "up-to-date" ]; then
   echo "- Resolve base branch sync status before creating a branch: $expected_base is $base_branch_sync_status against ${base_upstream:-upstream}."
 fi
 if [ "$suggested_branch_exists_local" = "yes" ] || [ "$suggested_branch_exists_remote" = "yes" ] || [ "$suggested_branch_diverged" = "yes" ]; then
-  echo "- Suggested branch is already present or diverged locally/remotely; pause for user decision."
+  echo "- Suggested branch is already present or diverged locally/remotely; inspect ownership and ancestry, preserve unrelated work, and reuse existing authorization. Ask only about unresolved targets, unsafe conflicts, or expanded scope under Workflow/core.md section 2.2."
 fi
 if [ "$branch_prefix" != "release" ] && [ "$branch_prefix" != "hotfix" ] && [ "$slug_status" = "needs_business_slug" ]; then
   echo "- Provide an issue id or short English business slug before creating the task branch."
 fi
-if [ "$configured_tag_policy" = "preserve-existing" ] && [ "$tag_style" = "mixed" ]; then
-  echo "- Existing tags mix v-prefix and no-v styles; pause and ask the user to decide the tag policy."
-elif [ "$tag_style" = "legacy-v-prefix" ]; then
-  echo "- Existing tags use v-prefix style; the suggested tag preserves that style."
+if [ "$branch_prefix" = "release" ] || [ "$branch_prefix" = "hotfix" ]; then
+  if [ "$configured_tag_policy" = "preserve-existing" ] && [ "$tag_style" = "mixed" ]; then
+    echo "- Existing tag styles differ; resolve the release tag from project policy and existing authorization. Ask only if that target remains unresolved."
+  elif [ "$tag_style" = "legacy-v-prefix" ]; then
+    echo "- Existing tags use v-prefix style; the suggested tag preserves that style."
+  fi
 fi
 if [ "$changed_count" -gt 0 ]; then
   echo "- Review existing working tree changes before editing or staging."
