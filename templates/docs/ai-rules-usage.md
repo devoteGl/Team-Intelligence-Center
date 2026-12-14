@@ -2,6 +2,10 @@
 
 本项目以轻量方式接入 Team-Intelligence-Center。
 
+将本项目特有的业务约束和必跑回归写在 `AGENTS.md` 的 TIC 自动维护区块之外，
+局部约定放在适用的子目录。命令、模块地图和环境由本项目的 adapter 维护。
+通用工作流程从解析出的规则源 `Workflow/dispatch.md` 开始。
+
 ## 已安装内容
 
 - `AGENTS.md`：项目级协作入口。
@@ -52,7 +56,11 @@
 
 ## Capability
 
-研发主原则是 PRD → SDD → TDD，条件见 `Workflow/core.md` §1.4 和 §2.3.2。
+研发围绕用户结果、候选实现、验收证据和修复循环；PRD、SDD、TDD 是可复用方法，
+条件见 `Workflow/core.md` §1.4 和 §2.3.2。五个判断视角按需使用，不要求每次填表。
+人机分工、逐环节检查、修复与停止见 `Workflow/quality-loop.md`；工具和 Skill 的
+优缺点及选择理由见 `Design/delivery-tooling.md`。技术失败由 AI 先诊断和修复，
+只有新的重要决定、权限或外部条件才需要你介入。
 目录见规则源 `Workflow/artifacts.md`：PRD 按产品，SDD/任务按 change-id，证据
 按 change-id/runs/run-id，发布按版本；项目 adapter 中的已有位置优先。
 OpenSpec 可选适配见规则源 `Design/development-paradigm-openspec-guide.md`；接入
@@ -129,6 +137,10 @@ AI 可在访问权限内只读查阅相关项目记忆；自足的局部任务�
 
 ## Git 与发布
 
+实际发版、上线、热修和续发按规则源 `Workflow/release.md` 执行。先刷新权威远端，
+关键操作前再次核对。默认从已验证的远端 Tag 发布，核对实际运行版本并完成回灌。
+发布来源与触发方式分别看项目 adapter 和实际流水线，已完成步骤不重复执行。
+
 AI 不默认执行分支、提交、推送、合并、tag 或发布。明确要求后，AI 应读取
 `Global-Rules/git-rules.md`、`Skills/git-flow-operator.md` 和项目 adapter，
 刷新远端引用并检查基线、同名分支与影响。目标已由当前请求唯一授权时不重复
@@ -143,11 +155,26 @@ AI 不默认执行分支、提交、推送、合并、tag 或发布。明确要�
 
 ## 规则来源
 
+在 linked worktree 中，若本工作树没有 `.tic-rules.local`，从
+`git worktree list --porcelain -z` 的首条记录取得主工作树候选目录；先确认
+它不是裸仓，再用该目录的 `git rev-parse --show-toplevel` 取得真实根目录
+（submodule 的首条记录可能是 Git 元数据目录）。核对两者的
+`git rev-parse --path-format=absolute --git-common-dir` 相同。仅当主工作树的
+`.tic-rules.local` 被 Git 忽略、明确声明 `rules_source=local_config`，且
+`rules_dir=` 是包含 `Workflow/core.md` 的可访问绝对路径时，将它作为下述
+本机配置来源。已有本机配置（包括失效链接）保留原解析；不从父仓、兄弟仓或
+裸仓继承，也不复制规则文件。
+
 可提交文件不保存个人绝对路径。若 gitignored `.tic-rules.local` 明确声明
 `rules_source=local_config`，且非空 `rules_dir=` 可访问并包含
-`Workflow/core.md`，优先使用该分支无关的本机规则源；否则读取
+`Workflow/core.md`（以及 `Workflow/dispatch.md` 作为入口），优先使用该分支无关的本机规则源；否则读取
 `.tic-rules.lock` 的非空 `rules_path=`，再回退到 `.tic-rules.local` 的
 `rules_dir=`。
 
-项目完整决策规则位于规则源的 `Workflow/core.md`；capability metadata
+项目完整决策规则：Agent 先读规则源的 `Workflow/dispatch.md`，
+深水区规则查阅 `Workflow/core.md`；capability metadata
 位于 `Workflow/capability-schema.md`。
+
+工程实现先读取项目已有规范和 adapter 的工程基线，遵守规则源
+`Global-Rules/coding-rules.md` §5.1；执行者负责范围内设计、验证、自审及收尾，
+按 `Workflow/core.md` §1.0、§2.2 确认交付终点并复用有效授权。

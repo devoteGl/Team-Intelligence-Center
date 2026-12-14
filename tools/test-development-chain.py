@@ -46,9 +46,53 @@ class LayoutTests(ProjectFixture):
     def test_existing_adapter_is_preserved(self):
         path = self.project / "ai-harness/project-adapter.md"
         path.parent.mkdir()
-        original = '# Custom\nartifact_roots:\n  sdd_root: "engineering/designs"\n'
+        original = (
+            '# Custom\nartifact_roots:\n  sdd_root: "engineering/designs"\n'
+            'verification:\n  e2e:\n    runner: project-native\n'
+            '    exploration_provider: playwright-mcp\n'
+            '    test_command: "npm run team-regression"\n'
+            '    mock_policy: none\n    custom_team_option: keep-me\n'
+        )
         path.write_text(original)
         self.assertEqual(self.bootstrap(), original)
+
+    def test_ui_verification_contract_separates_exploration_from_regression(self):
+        commands = [
+            ["bash", str(ROOT / "tools/bootstrap-project.sh"), "--rules-dir", str(ROOT), str(self.project)],
+        ]
+        if shutil.which("pwsh"):
+            commands.append([
+                "pwsh", "-NoProfile", "-File", str(ROOT / "tools/bootstrap-project.ps1"), "-Yes",
+                "-RulesDir", str(ROOT), "-ProjectRoot", str(self.project),
+            ])
+        expected = {
+            "runner": "project-native",
+            "exploration_provider": "host-native",
+            "environment": '"待确认"',
+            "exploration_command": '""',
+            "readiness_command": '""',
+            "smoke_command": '""',
+            "browser_config_path": '""',
+            "mock_policy": '"待确认"',
+            "mock_scope": "[]",
+            "report_path": '""',
+        }
+        for command in commands:
+            with self.subTest(bootstrap=command[0]):
+                adapter_path = self.project / "ai-harness/project-adapter.md"
+                if adapter_path.exists():
+                    adapter_path.unlink()
+                subprocess.run(command, check=True, capture_output=True, text=True)
+                adapter = adapter_path.read_text()
+                lines = adapter.split("  e2e:\n", 1)[1].split("\ngit_policy:", 1)[0].splitlines()
+                fields = {}
+                for line in lines:
+                    key, value = line.strip().split(":", 1)
+                    fields[key] = value.split(" #", 1)[0].strip()
+                for key, value in expected.items():
+                    self.assertEqual(fields.get(key), value, key)
+                self.assertFalse((self.project / "node_modules").exists())
+                self.assertFalse((self.project / "playwright.config.ts").exists())
 
 
 @unittest.skipUnless(shutil.which("openspec"), "OpenSpec CLI unavailable; optional integration not verified")

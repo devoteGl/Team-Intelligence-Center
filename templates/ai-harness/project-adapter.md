@@ -23,6 +23,58 @@ bootstrap 只在首次接入时基于目标项目生成 `ai-harness/project-adap
 | 样本与验证 | 待核实 | 确认独立预期、测试入口和证据等级 |
 | 运行与恢复 | 待核实 | 首次接线、配置或运行边界改变时 |
 
+## 工程基线
+
+状态：discovery-required。仅为事实索引，读取适用的项目规范后逐项核实；未找到的
+技术事实先调查，未确认的产品决定按 core §2.2 处理。通用要求见规则源
+`Global-Rules/coding-rules.md` §5.1，执行责任与交付终点见 core §1.0、§5。
+
+| 领域 | 项目主来源 / 入口 | 适用范围与检查 |
+| --- | --- | --- |
+| 已有编码规范 | 待核实：AGENTS / CLAUDE / CONTRIBUTING / 项目文档 | 先读取与源码相符的主来源，保留公司约束 |
+| 前端组件与主题 | 待核实 | 组件、tokens、布局、请求、表单、分页与返回状态 |
+| 后端与数据 | 待核实 | 分层、API、鉴权、事务、迁移、幂等、查询与重试边界 |
+| 验证与样本 | 待核实 | 原生测试、实际入口、关键状态、数据不变量与平台矩阵 |
+| 交付与收尾 | 当前任务授权及项目发布约定 | 目标 ref/环境、制品、运维归属、迁移和临时资源 |
+
+已有非空规范由其原文件维护，此表只链接，不复制；模板默认值不授权发布或采购。
+
+## 设计上下文
+
+按 Core §1.5 核实适用项；无界面时标为不适用，未知来源先调查。现成设计方法
+见规则源 `Design/design-methods.md`，此处只链接项目事实，不预设工具或另建设计系统。
+
+| 用途 | 主来源 / 版本 | 适用范围 |
+| --- | --- | --- |
+| 产品与设计基线 | 待核实：需求、任务流、组件与 tokens | 当前角色、任务和状态；确认依据 |
+| 视觉载体与预览 | 待核实：现有页面、原型或设计稿 | 实际入口、版本、视口与运行方式 |
+| 设计评审证据 | 待核实：任务记录或既有证据位置 | 已检查状态、未决问题及复验范围 |
+
+
+## 自动验收与修复接合
+
+按实际项目补足已有来源，普通刷新保留现有 adapter。规则源的
+`Workflow/quality-loop.md` 提供检查方法，`Design/delivery-tooling.md` 提供选型。
+
+| 用途 | 项目主来源 / 入口 | 约束 |
+| --- | --- | --- |
+| 相关能力与旅程 | 待核实：已有需求、实际入口及回归 | 改版能力去向、离开重返、跨入口状态 |
+| 质量与评估 | 待核实：原生测试、设计正反例和审查 | 预期独立于实现；实际画面与结果 |
+| 运行控制 | 待核实：宿主或原生 CI、预算与恢复策略 | 报告绑定最终版本；不会自动授权发布 |
+
+可查技术入口由接入者调查，不要求用户填写技术模板。持续无人值守依赖真实
+运行服务；缺少 runner 时不宣称已实现自动调度。
+
+## 项目专属约定
+
+接入执行者按规则源 `Skills/project-adapter-maintainer.md` 的“项目专属约定”核实
+并填写实际差异；已有同义章节或详细规范以链接承接。只记录适用项，注明补充或
+替代通用默认的依据；未核实的发布方式、执行权限和保留策略保持未知。
+
+| 约定及适用范围 | 主事实源 / 依据 | 执行责任、权限边界与验证入口 |
+| --- | --- | --- |
+| 待核实 | 待核实 | 待核实 |
+
 ## 项目关系与产物归属
 
 请按真实情况维护。父工作区、多子项目、独立项目或多仓联动时，AI 以这里的归属为准；未确认项写“待确认”。
@@ -45,11 +97,20 @@ verification:
   e2e:
     policy: risk-based # disabled | risk-based | required
     runner: project-native # project-native | playwright-test | api-suite | manual-assisted | 待确认
+    exploration_provider: host-native # host-native | project-native | playwright-cli | playwright-mcp | midscene | manual-assisted | 待确认
+    exploration_command: ""
+    environment: "待确认" # local | test | staging | external | 待确认
     start_command: ""
+    readiness_command: ""
     test_command: ""
+    smoke_command: ""
+    browser_config_path: "" # 项目相对路径；浏览器与视口以该配置为准
+    mock_policy: "待确认" # none | ui-only | mixed | 待确认
+    mock_scope: []
     base_url: ""
     test_root: ""
     evidence_root: "docs/test-evidence"
+    report_path: "" # 项目相对路径；原始报告需脱敏再进入证据目录
     auth_mode: "待确认" # none | fixture | storage-state | interactive | external | 待确认
     auth_state_path: ""
     auth_state_policy: local-only
@@ -67,7 +128,7 @@ git_policy:
   branch_name_policy: type-kebab-v1
   commit_message_policy: conventional-chinese-v1
 release_ownership:
-  owner_type: project # workspace | project | subproject | external
+  owner_type: "待确认" # workspace | project | subproject | external | 待确认
   owner_id: "待确认"
   release_registry_root: "docs/releases"
   version_policy: independent # shared | independent | external
@@ -75,14 +136,20 @@ release_ownership:
   branch_strategy: gitflow # trunk | gitflow | project-defined
   feature_base: develop
   release_base: develop
+  release_target: master
   hotfix_base: master
   tag_policy: no-v-prefix # preserve-existing | no-v-prefix | v-prefix | custom
   tag_type: annotated
   back_merge_target: develop
-  deployment_trigger: "tag-push" # tag-push | manual-pipeline | external | 待确认
+  deployment_source: tag # 正式发布来源，按项目确认的例外调整
+  deployment_trigger: "待确认" # tag-push | manual-pipeline | external，按实际流水线核实
 ```
 
 E2E 字段为空或为“待确认”时表示尚未从项目证据确认，不是要求 AI 猜测命令。`auth_state_path` 只能记录项目相对路径，`auth_state_policy=local-only` 要求认证状态保持本地并 gitignored；现有 adapter 升级时使用 `project-adapter-maintainer(mode=migrate)` 保护性补齐。
+
+`exploration_provider` 记录探索与排查工具，`runner` 记录可重复套件；默认值仅表示
+选择策略，工具是否可用须核实。命令从项目实际入口提取，浏览器与视口链接配置，
+mock 范围随证据披露。工具选择和回归形成方法见规则源 `Skills/e2e-verification.md`。
 
 ## 执行链路落档
 

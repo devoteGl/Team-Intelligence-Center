@@ -1,6 +1,6 @@
 ---
 name: tic-release-handoff
-description: Use when an independent release, operations, QA, or usage consumer needs deployment, verification, monitoring, rollback, or takeover information.
+description: Use when executing or resuming an actual release, deployment or hotfix, or when a release consumer needs verification, monitoring, recovery or handoff information.
 ---
 
 # TIC Release Handoff Wrapper
@@ -8,11 +8,10 @@ description: Use when an independent release, operations, QA, or usage consumer 
 This is a Codex global wrapper for Team-Intelligence-Center.
 
 When invoked:
-1. If `.tic-rules.local` explicitly sets `rules_source=local_config` with an accessible `rules_dir=` containing `Workflow/core.md`, use that branch-independent local source.
-2. Otherwise resolve `.tic-rules.lock` `rules_path=`, then `.tic-rules.local` `rules_dir=`.
-3. If no project source exists, use fallback rules source: `{{TIC_RULES_DIR}}`.
-4. Prefer `<rules_dir>/Skills/release-handoff.md`.
-5. If missing, fall back to `<rules_dir>/Skills/release-ops-handoff.md` for single-change handoff or `<rules_dir>/Skills/release-train-handoff.md` for release-train handoff.
-6. Do not copy TIC Skills into project-local or global skills.
+1. {{TIC_RESOLVE}}
+   For actual releases, follow `<rules_dir>/Workflow/release.md` even if the same agent performs deployment. Handoff alone never authorizes deployment.
+2. Prefer `<rules_dir>/Skills/release-handoff.md`.
+3. If missing, fall back to `<rules_dir>/Skills/release-ops-handoff.md` for single-change handoff or `<rules_dir>/Skills/release-train-handoff.md` for release-train handoff.
+4. Do not copy TIC Skills into project-local or global skills.
 
 If the target TIC Skill is missing, report the missing rule and provide only consumer-requested release facts backed by current evidence.

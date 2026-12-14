@@ -18,7 +18,7 @@ Usage:
 Options:
   -DryRun        Show planned writes without changing files.
   -Yes          Skip interactive confirmation.
-  -Force        Refresh generated entrypoint docs after backup; preserve an existing project adapter.
+  -Force        Refresh recognized generated files; preserve customized files and the project adapter.
   -RegenerateAdapter
                 Replace an existing project adapter with a newly detected profile after backup.
   -RulesDir     Path to Team-Intelligence-Center. Project-local paths are recorded as relative; external paths are written only to .tic-rules.local.
@@ -235,9 +235,43 @@ function Remove-LegacyTicCodexSkills {
     Remove-LegacyTicCodexSkill -SkillName "git-flow-operator"
 }
 
+function Get-ManagedTextHash {
+    param([string]$Content)
+    $normalized = $Content.Replace("`r`n", "`n").TrimStart([char]0xFEFF).Replace($RulesDir, '{{TIC_RULES_DIR}}')
+    $normalized = [regex]::Replace($normalized, '(?m)^((?:Rules source:|规则来源：)[ \t]*`)[^`\r\n]*`', '$1{{TIC_RULES_DIR}}`')
+    $normalized = [regex]::Replace($normalized, '(?m)^((?:Rules version:|规则版本：)[ \t]*`)[0-9]+\.[0-9]+\.[0-9]+`', '$1{{TIC_VERSION}}`').Trim()
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        return (($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($normalized)) | ForEach-Object { $_.ToString('x2') }) -join '')
+    } finally { $sha.Dispose() }
+}
+
+function Test-ManagedTemplate {
+    param([string]$Content, [string]$Template)
+    $actual = Get-ManagedTextHash -Content $Content
+    $current = Get-ManagedTextHash -Content (Get-Content -LiteralPath (Join-Path $PackageRoot $Template) -Raw -Encoding UTF8)
+    if ($actual -eq $current) { return $true }
+    return @(Get-Content -LiteralPath (Join-Path $ScriptDir 'managed-template-history.sha256') -Encoding UTF8) -contains "$Template|$actual"
+}
+
+function Get-EngineeringSources {
+    $lines = @((Render-Template (Join-Path $PackageRoot 'templates/ai-harness/engineering-baseline.md')))
+    $lines += "`n已发现的规范候选（读取后核实适用范围）："
+    foreach ($name in @('AGENTS.md', 'CLAUDE.md', 'CODING_STANDARDS.md', 'CONTRIBUTING.md', 'docs/CODING_STANDARDS.md')) {
+        if (Test-Path -LiteralPath (Join-Path $ProjectRoot $name) -PathType Leaf) {
+            $lines += "- [$name](../$name)"
+        }
+    }
+    return ($lines -join "`n")
+}
+
 function Merge-Agents {
     $template = Join-Path $PackageRoot "templates/AGENTS.md"
     $target = Join-Path $ProjectRoot "AGENTS.md"
+    if ((Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue).LinkType) {
+        Add-Plan "preserve linked AGENTS.md"
+        return
+    }
     $rendered = (Render-Template $template).TrimEnd("`r", "`n")
     $block = "$BeginMarker`r`n$rendered`r`n$EndMarker`r`n"
 
@@ -249,25 +283,33 @@ function Merge-Agents {
         return
     }
 
-    $existing = Get-Content -LiteralPath $target -Raw -Encoding UTF8
-    if ($existing.Contains($BeginMarker) -and $existing.Contains($EndMarker)) {
+    $existing = [string](Get-Content -LiteralPath $target -Raw -Encoding UTF8)
+    if ($existing.Contains($BeginMarker) -or $existing.Contains($EndMarker)) {
+        if ([regex]::Matches($existing, [regex]::Escape($BeginMarker)).Count -ne 1 -or
+            [regex]::Matches($existing, [regex]::Escape($EndMarker)).Count -ne 1 -or
+            $existing.IndexOf($BeginMarker) -gt $existing.IndexOf($EndMarker)) {
+            Add-Plan "preserve malformed or duplicate TIC markers in AGENTS.md"
+            return
+        }
+        $blockMatch = [regex]::Match($existing, [regex]::Escape($BeginMarker) + '(.*?)' + [regex]::Escape($EndMarker), [System.Text.RegularExpressions.RegexOptions]::Singleline)
+        if (-not (Test-ManagedTemplate -Content $blockMatch.Groups[1].Value -Template 'templates/AGENTS.md')) {
+            Add-Plan "preserve customized TIC block in AGENTS.md; review project restrictions before migration"
+            return
+        }
         Add-Plan "replace TIC block in AGENTS.md"
         if (-not $DryRun) {
             Backup-File $target
-            $pattern = [regex]::Escape($BeginMarker) + ".*?" + [regex]::Escape($EndMarker) + "(?:\r?\n)?"
-            $endAtEofPattern = [regex]::Escape($BeginMarker) + ".*?" + [regex]::Escape($EndMarker) + "[ \t]*(?:\r?\n[ \t]*)*\z"
-            if ([regex]::IsMatch($existing, $endAtEofPattern, [System.Text.RegularExpressions.RegexOptions]::Singleline)) {
-                $updated = [regex]::Replace($existing, $endAtEofPattern, $block, [System.Text.RegularExpressions.RegexOptions]::Singleline)
-            } else {
-                $updated = [regex]::Replace($existing, $pattern, $block, [System.Text.RegularExpressions.RegexOptions]::Singleline)
-            }
+            $pattern = [regex]::Escape($BeginMarker) + ".*?" + [regex]::Escape($EndMarker)
+            $updated = [regex]::Replace($existing, $pattern, $block.TrimEnd().Replace('$', '$$'), [System.Text.RegularExpressions.RegexOptions]::Singleline)
+            $extraBlankLines = '(' + [regex]::Escape($EndMarker) + '\r?\n)(?:[ \t]*\r?\n)+\z'
+            $updated = [regex]::Replace($updated, $extraBlankLines, '$1')
             Set-Content -LiteralPath $target -Value $updated -Encoding UTF8 -NoNewline
         }
     } else {
         Add-Plan "append TIC block to AGENTS.md"
         if (-not $DryRun) {
             Backup-File $target
-            $updated = $existing.TrimEnd() + "`r`n`r`n" + $block
+            $updated = $existing + "`r`n`r`n" + $block
             Set-Content -LiteralPath $target -Value $updated -Encoding UTF8 -NoNewline
         }
     }
@@ -280,11 +322,22 @@ function Install-TemplateFile {
     )
 
     $relative = $Destination.Substring($ProjectRoot.Length).TrimStart([char[]]@('\', '/'))
+    if ((Get-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue).LinkType) {
+        Add-Plan "preserve linked template $relative"
+        return
+    }
     if ((Test-Path -LiteralPath $Destination) -and -not $Force) {
         Add-Plan "skip existing $relative"
         return
     }
 
+    if (Test-Path -LiteralPath $Destination) {
+        $template = $Source.Substring($PackageRoot.Length).TrimStart([char[]]@('\', '/')).Replace('\', '/')
+        if (-not (Test-ManagedTemplate -Content (Get-Content -LiteralPath $Destination -Raw -Encoding UTF8) -Template $template)) {
+            Add-Plan "preserve customized template $relative"
+            return
+        }
+    }
     if (Test-Path -LiteralPath $Destination) {
         Add-Plan "overwrite $relative with backup"
     } else {
@@ -477,7 +530,7 @@ function Format-DependencyNames {
 function Get-PackageJsonSection {
     $packageJson = Join-Path $ProjectRoot "package.json"
     if (-not (Test-Path -LiteralPath $packageJson)) {
-        return "未检测到 ``package.json``。如果本项目不是 Node 项目，请在“常用命令”和“模块地图”中补充真实技术栈信息。"
+        return '未检测到 `package.json`。如果本项目不是 Node 项目，请在“常用命令”和“模块地图”中补充真实技术栈信息。'
     }
 
     try {
@@ -566,6 +619,8 @@ function New-ProjectAdapterContent {
 项目梳理。编码前按 Workflow/core.md §1.2 核实模块职责与依赖，并链接已有的
 架构/领域、产品基线/计划、契约/交接、样本/验证和运行/恢复事实源。
 
+$(Get-EngineeringSources)
+
 ## 项目画像
 
 - 产品 / 服务：待补充
@@ -608,11 +663,20 @@ verification:
   e2e:
     policy: risk-based # disabled | risk-based | required
     runner: project-native # project-native | playwright-test | api-suite | manual-assisted | 待确认
+    exploration_provider: host-native # host-native | project-native | playwright-cli | playwright-mcp | midscene | manual-assisted | 待确认
+    exploration_command: ""
+    environment: "待确认" # local | test | staging | external | 待确认
     start_command: ""
+    readiness_command: ""
     test_command: ""
+    smoke_command: ""
+    browser_config_path: "" # 项目相对路径；浏览器与视口以该配置为准
+    mock_policy: "待确认" # none | ui-only | mixed | 待确认
+    mock_scope: []
     base_url: ""
     test_root: ""
     evidence_root: "docs/test-evidence"
+    report_path: "" # 项目相对路径；原始报告需脱敏再进入证据目录
     auth_mode: "待确认" # none | fixture | storage-state | interactive | external | 待确认
     auth_state_path: ""
     auth_state_policy: local-only
@@ -630,22 +694,28 @@ git_policy:
   branch_name_policy: type-kebab-v1
   commit_message_policy: conventional-chinese-v1
 release_ownership:
-  owner_type: $ownerType # workspace | project | subproject | external
-  owner_id: "$projectName"
+  owner_type: "待确认" # workspace | project | subproject | external | 待确认
+  owner_id: "待确认"
   release_registry_root: "docs/releases"
   version_policy: independent # shared | independent | external
   version_format: three-digit-patch # semver | three-digit-patch | calendar | custom
   branch_strategy: gitflow # trunk | gitflow | project-defined
   feature_base: develop
   release_base: develop
+  release_target: master
   hotfix_base: master
   tag_policy: no-v-prefix # preserve-existing | no-v-prefix | v-prefix | custom
   tag_type: annotated
   back_merge_target: develop
-  deployment_trigger: "tag-push" # tag-push | manual-pipeline | external | 待确认
+  deployment_source: tag # 正式发布来源，按项目确认的例外调整
+  deployment_trigger: "待确认" # tag-push | manual-pipeline | external，按实际流水线核实
 ````
 
 E2E 字段为空或为“待确认”时表示尚未从项目证据确认，不是要求 AI 猜测命令。``auth_state_path`` 只能记录项目相对路径，``auth_state_policy=local-only`` 要求认证状态保持本地并 gitignored；现有 adapter 升级时使用 ``project-adapter-maintainer(mode=migrate)`` 保护性补齐。
+
+``exploration_provider`` 记录探索与排查工具，``runner`` 记录可重复套件；默认值仅表示
+选择策略，工具是否可用须核实。命令从项目实际入口提取，浏览器与视口链接配置，
+mock 范围随证据披露。工具选择和回归形成方法见规则源 ``Skills/e2e-verification.md``。
 
 落档规则见解析出的规则源 Workflow/artifacts.md：PRD 按产品、SDD/任务按 change-id、
 证据按 change-id/runs/run-id、发布按版本组织。以上路径仅为新 adapter 的默认索引；
@@ -720,6 +790,12 @@ function Install-ProjectAdapter {
 
 function Write-LockFile {
     $target = Join-Path $ProjectRoot ".tic-rules.lock"
+    if ($RulesSourceMode -eq 'local_config' -and (Test-Path -LiteralPath $target)) {
+        if (@(Get-Content -LiteralPath $target -Encoding UTF8 | Where-Object { $_ -match '^rules_path=.+$' }).Count -gt 0) {
+            Add-Plan "preserve project-relative fallback in .tic-rules.lock"
+            return
+        }
+    }
     Add-Plan "write .tic-rules.lock"
     if (-not $DryRun) {
         $contentLines = @(
@@ -758,8 +834,37 @@ function Write-LockFile {
     }
 }
 
+function Assert-LocalConfig {
+    $target = Join-Path $ProjectRoot ".tic-rules.local"
+    if ((Get-Item -LiteralPath (Join-Path $ProjectRoot ".tic-rules.lock") -Force -ErrorAction SilentlyContinue).LinkType) {
+        throw "Linked .tic-rules.lock is project-owned; preserve its shared source."
+    }
+    $item = Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
+    if ($null -ne $item -and $item.LinkType -eq "SymbolicLink") {
+        $lines = if (Test-Path -LiteralPath $target -PathType Leaf) { @(Get-Content -LiteralPath $target -Encoding UTF8) } else { @() }
+        if ($lines -ccontains "rules_dir=$RulesDir" -and $lines -ccontains "rules_source=$RulesSourceMode") {
+            return
+        }
+        throw "Linked .tic-rules.local does not match the requested source; preserve it and update its owner explicitly."
+    }
+}
+
 function Write-LocalConfig {
     $target = Join-Path $ProjectRoot ".tic-rules.local"
+    Assert-LocalConfig
+    $item = Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
+    if ($null -ne $item -and $item.LinkType -eq "SymbolicLink") {
+        Add-Plan "preserve matching symlink .tic-rules.local and its shared owner file"
+        return
+    }
+    if ($null -ne $item) {
+        $lines = @(Get-Content -LiteralPath $target -Encoding UTF8)
+        if ($lines -ccontains "rules_dir=$RulesDir" -and $lines -ccontains "rules_source=$RulesSourceMode" -and
+            $lines -ccontains "rules_path=$RulesProjectPath") {
+            Add-Plan "preserve matching .tic-rules.local"
+            return
+        }
+    }
     Add-Plan "write .tic-rules.local"
     if (-not $DryRun) {
         $updatedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
@@ -771,6 +876,16 @@ rules_source=$RulesSourceMode
 rules_path=$RulesProjectPath
 updated_at=$updatedAt
 "@
+        if (Test-Path -LiteralPath $target) {
+            Backup-File $target
+            $extra = @(Get-Content -LiteralPath $target -Encoding UTF8 | Where-Object {
+                $_ -notmatch '^(rules_dir|rules_source|rules_path|updated_at)=' -and
+                $_ -ne '# Local Team-Intelligence-Center resolver.' -and
+                $_ -ne '# This file is machine-specific and must not be committed.' -and
+                -not [string]::IsNullOrWhiteSpace($_)
+            })
+            if ($extra.Count -gt 0) { $content += "`n" + ($extra -join "`n") }
+        }
         Set-Content -LiteralPath $target -Value $content -Encoding UTF8
     }
 }
@@ -846,6 +961,7 @@ function Add-GitDurabilityWarning {
     }
 }
 
+Assert-LocalConfig
 Remove-LegacyTicCodexSkills
 Merge-Agents
 Install-TemplateFile (Join-Path $PackageRoot "templates/docs/ai-rules-usage.md") (Join-Path $ProjectRoot "docs/ai-rules-usage.md")

@@ -42,6 +42,10 @@ if ! printf '%s\n' "$branch" | grep -Eq \
 fi
 
 slug="${branch#*/}"
+if printf '%s\n' "$slug" | grep -Eq '^[0-9]{4}(-[0-9]{2}-[0-9]{2}|[0-9]{4})$'; then
+  echo "FAIL: a date alone does not identify the change" >&2
+  exit 1
+fi
 case "$slug" in
   project|misc|general|update|changes|temp|tmp)
     echo "FAIL: branch slug must identify a concrete business change" >&2

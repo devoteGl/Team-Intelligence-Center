@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""End-to-end GitFlow checks. All remotes are disposable local repositories."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+CHECK = Path(__file__).with_name("release-check.py").resolve()
+
+
+class ReleaseTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="tic release ")
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name).resolve()
+        self.work = self.base / "builder"
+        self.peer = self.base / "other"
+        self.remote = self.base / "upstream.git"
+        self.plan = self.base / "plan.json"
+        self.receipt = self.base / "receipt.json"
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+                        GIT_ALLOW_PROTOCOL="file", GIT_AUTHOR_NAME="Test", GIT_COMMITTER_NAME="Test",
+                        GIT_AUTHOR_EMAIL="test@example.invalid", GIT_COMMITTER_EMAIL="test@example.invalid")
+        self.git("init", "--bare", "-q", str(self.remote), cwd=self.base)
+        self.git("init", "-q", str(self.work), cwd=self.base)
+        self.git("symbolic-ref", "HEAD", "refs/heads/stable")
+        self.git("remote", "add", "company", str(self.remote))
+        self.first = self.commit("base")
+        self.git("branch", "integration")
+        self.git("checkout", "-qb", "release/1.0.004")
+        self.source = self.commit("feature")
+        self.git("push", "-q", "company", "stable", "integration", "HEAD")
+        self.git("clone", "-q", "-b", "stable", str(self.remote), str(self.peer), cwd=self.base)
+        self.tag = "1.0.004"
+        self.args = ["--remote", "company", "--source", "release/1.0.004", "--target", "stable",
+                     "--integration", "integration", "--tag", self.tag, "--environment", "prod",
+                     "--unit", "api", "--unit", "web"]
+
+    def git(self, *args, cwd=None):
+        return subprocess.check_output(["git", *args], cwd=cwd or self.work,
+                                       env=self.env, text=True, stderr=subprocess.PIPE).strip()
+
+    def commit(self, name, cwd=None):
+        (cwd or self.work).joinpath(name).write_text(name)
+        self.git("add", name, cwd=cwd)
+        self.git("commit", "-qm", name, cwd=cwd)
+        return self.git("rev-parse", "HEAD", cwd=cwd)
+
+    def run_check(self, command, expected, *args):
+        p = subprocess.run([sys.executable, str(CHECK), command, "--plan", str(self.plan), *args],
+                           cwd=self.work, env=self.env, capture_output=True, text=True, timeout=20)
+        self.assertTrue(p.stdout, p.stderr)
+        result = json.loads(p.stdout)
+        self.assertEqual(result["state"], expected, result)
+        self.assertEqual(p.returncode, 0 if expected in ("snapshot", "verified") else
+                         2 if expected == "blocked" else 3, result)
+        return result
+
+    def start(self, expected="snapshot"):
+        return self.run_check("start", expected, *self.args)
+
+    def check(self, expected, candidate=None, receipt=False):
+        args = ["--candidate", candidate or self.source]
+        if receipt:
+            args.extend(["--receipt", str(self.receipt)])
+        return self.run_check("check", expected, *args)
+
+    def publish(self):
+        self.git("push", "-q", "company", "HEAD:stable")
+        self.git("tag", "-a", self.tag, "-m", "release")
+        self.git("push", "-q", "company", f"refs/tags/{self.tag}")
+
+    def deploy(self, **changes):
+        units = {unit: dict(tag=self.tag, build_sha=self.source, runtime_sha=self.source,
+                           artifact="image-" + unit, running_artifact="image-" + unit,
+                           run="ci/782", probe="health/782", status="passed") for unit in ("api", "web")}
+        units["api"].update(changes)
+        self.receipt.write_text(json.dumps(dict(environment="prod", units=units)))
+
+    def advance(self, branch):
+        self.git("checkout", "-q", branch, cwd=self.peer)
+        updated = self.commit("parallel", self.peer)
+        self.git("push", "-q", "origin", "HEAD", cwd=self.peer)
+        return updated
+
+    def test_full_cycle_resume_and_concurrent_back_merge(self):
+        self.start()
+        self.check("merge")
+        self.git("push", "-q", "company", "HEAD:stable")
+        self.check("tag")
+        self.git("tag", "-a", self.tag, "-m", "release")
+        self.check("tag")  # a local tag alone does not prove publication
+        self.git("push", "-q", "company", f"refs/tags/{self.tag}")
+        self.check("verify_deployment")
+        self.deploy()
+        self.check("back_merge", receipt=True)
+        other = self.advance("integration")
+        state = self.check("back_merge", receipt=True)
+        self.assertEqual(state["refs"]["integration"], other)
+        self.git("merge", "-q", "--no-edit", self.source, cwd=self.peer)
+        self.git("push", "-q", "origin", "HEAD", cwd=self.peer)
+        self.check("verified", receipt=True)
+        self.check("verified", receipt=True)
+        self.git("merge-base", "--is-ancestor", other, "company/integration")
+
+    def test_advance_before_start_refreshes_without_switching_or_resetting(self):
+        changed = self.advance("stable")
+        (self.work / "keep.txt").write_text("local")
+        refs = self.start()["refs"]
+        self.assertEqual(refs["target"], changed)
+        self.assertEqual(self.git("rev-parse", "company/stable"), changed)
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.source)
+        self.assertEqual((self.work / "keep.txt").read_text(), "local")
+        self.check("blocked")
+        self.git("checkout", "-q", "--detach", changed)
+        self.git("merge", "-q", "--no-edit", self.source)
+        self.check("merge", self.git("rev-parse", "HEAD"))
+
+    def test_full_release_cannot_silently_drop_new_develop_commits(self):
+        self.advance("integration")
+        self.start()
+        self.check("blocked")
+
+    def test_hotfix_keeps_unreleased_features_out_of_stable(self):
+        feature = self.advance("integration")
+        self.args.extend(["--scope", "hotfix"])
+        self.start()
+        self.check("merge")
+        self.publish()
+        self.deploy()
+        self.check("back_merge", receipt=True)
+        self.assertEqual(self.git("rev-parse", "company/stable"), self.source)
+        self.assertEqual(self.git("rev-parse", "company/integration"), feature)
+
+    def test_target_moves_during_validation(self):
+        self.start()
+        self.check("merge")
+        self.advance("stable")
+        self.check("blocked")
+
+    def test_source_moves_after_merge_before_tag(self):
+        self.start()
+        self.git("push", "-q", "company", "HEAD:stable")
+        self.advance("release/1.0.004")
+        self.check("blocked")
+
+    def test_integration_moves_during_testing(self):
+        self.start()
+        self.advance("integration")
+        self.check("blocked")
+
+    def test_deleted_tag_after_deploy_cannot_be_recreated_on_resume(self):
+        self.start()
+        self.publish()
+        self.check("verify_deployment")
+        self.git("push", "-q", "company", ":refs/tags/" + self.tag)
+        self.check("blocked")
+
+    def test_back_merge_must_keep_latest_seen_integration_tip(self):
+        self.start()
+        self.publish()
+        self.advance("integration")
+        self.deploy()
+        self.check("back_merge", receipt=True)
+        # Simulate a concurrent history rewrite in the disposable bare fixture.
+        self.git("update-ref", "refs/heads/integration", self.source, cwd=self.remote)
+        self.git("fetch", "-q", "company")  # an IDE refreshes tracking refs between checks
+        self.check("blocked", receipt=True)
+
+    def test_remote_release_missing_from_stable_cannot_deploy(self):
+        self.start()
+        self.git("tag", "-a", self.tag, "-m", "release")
+        self.git("push", "-q", "company", f"refs/tags/{self.tag}")
+        self.check("blocked")
+
+    def test_unrelated_local_tags_are_preserved_even_with_prune_tags_config(self):
+        self.git("config", "fetch.pruneTags", "true")
+        self.git("tag", "keep-local")
+        self.start()
+        self.assertEqual(self.git("rev-parse", "keep-local"), self.source)
+
+    def test_unpushed_source_and_missing_candidate_changes(self):
+        self.start()
+        self.check("blocked", self.first)
+        self.commit("unpublished")
+        self.check("blocked")
+
+    def test_remote_unavailable_never_uses_cached_success(self):
+        self.start()
+        self.publish()
+        self.git("push", "-q", "company", "HEAD:integration")
+        self.deploy()
+        self.check("verified", receipt=True)
+        self.remote.rename(self.base / "offline")
+        self.check("blocked", receipt=True)
+
+    def test_local_tag_on_wrong_commit_never_replaced(self):
+        self.start()
+        self.git("tag", "-a", self.tag, self.first, "-m", "other")
+        self.check("blocked")
+        self.assertEqual(self.git("rev-parse", self.tag + "^{}"), self.first)
+
+    def test_lightweight_or_conflicting_remote_tag_is_not_release(self):
+        self.start()
+        self.git("push", "-q", "company", "HEAD:stable", "HEAD:refs/tags/" + self.tag)
+        self.check("blocked")
+
+    def test_remote_tag_on_wrong_commit_is_not_reused(self):
+        self.start()
+        self.git("tag", "-a", self.tag, "-m", "unrelated", cwd=self.peer)
+        self.git("push", "-q", "origin", "refs/tags/" + self.tag, cwd=self.peer)
+        self.check("blocked")
+
+    def test_missing_branch_and_duplicate_snapshot_fail_closed(self):
+        self.start()
+        saved = self.plan.read_bytes()
+        self.start("blocked")
+        self.assertEqual(self.plan.read_bytes(), saved)
+        self.git("push", "-q", "company", ":integration")
+        self.check("blocked")
+
+    def test_no_completion_on_wrong_environment_unit_rollback_or_unverified_build(self):
+        self.start()
+        self.publish()
+        self.git("push", "-q", "company", "HEAD:integration")
+        for change in ({"build_sha": self.first}, {"runtime_sha": self.first}, {"tag": "other"},
+                       {"running_artifact": "different"}, {"probe": ""}, {"status": "rolled_back"},
+                       {"status": "failed"}, {"run": None}):
+            with self.subTest(change=change):
+                self.deploy(**change)
+                self.check("blocked", receipt=True)
+        self.deploy()
+        data = json.loads(self.receipt.read_text())
+        for change in ({"environment": "test"}, {"units": {"api": data["units"]["api"]}}):
+            self.receipt.write_text(json.dumps({**data, **change}))
+            self.check("blocked", receipt=True)
+        self.check("verify_deployment")
+
+    def test_snapshot_cannot_be_reused_for_different_remote(self):
+        self.start()
+        self.git("remote", "set-url", "company", str(self.base / "another.git"))
+        self.check("blocked")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
