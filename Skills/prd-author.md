@@ -32,6 +32,10 @@ related:
 完整编写 PRD 时，读取 `Prompts/ai-prd-generator.rules.md`；只需判断是否缺少
 产品基线时，不必加载完整写作参考。
 
+需要产品探索或写作方法时，按[设计方法索引](../Design/design-methods.md)选取
+PM Skills 等上游能力；复用本项目 PRD 位置与确认依据。中等功能的轻量说明按
+Core §1.1，界面设计证据按 §1.5；本能力不因新增页面自动启动。
+
 ## 方法
 
 1. 识别 PRD owner、使用者、下游消费者、已有事实源和当前 PRD 状态。

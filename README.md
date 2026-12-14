@@ -2,18 +2,16 @@
 
 面向软件项目的轻量 AI 协作规则包：用 Workflow Core 约束动作边界，
 用可独立选择的 Capability 承载调查、契约、验证、交接和项目记忆。
+人确认重要取舍，AI 连续执行，验收证据驱动自动修复与交付。
 
-> Public preview：当前版本为 `0.5.4`（未发布）。最近已发布版本为 `0.5.3`。
+> Public preview，当前版本为 `0.5.5`（本地候选，未发布）。上一发布版本为 `0.5.4`。
 
-## 0.5.4 的主要修订
+## 0.5.5 的主要修订
 
-- 明确 PRD → SDD → TDD 的就绪条件，按可验收功能切片推进，复用已有基线和测试边界；
-- 编码前核对项目地图、架构、复用与影响，维护需求、设计、任务、测试和证据的追溯；
-- 明确按产品、变更、验证运行与发布版本落档，保留已有目录及唯一事实源；
-- 提供可选 OpenSpec schema，执行前检查 proposal/specs/design/tasks，区分 CLI 状态与业务验收；
-- 完善授权复用、长任务续接、功能分工、跨仓交接与记忆读写边界；
-- 保留产品/UI 基线保护，清理旧 PRD 编辑器与工具指南中的重复流程；
-- 增加真实 CLI/安装 fixture 和隔离 Agent 行为验证，交付以实际证据为准。
+- 将验收项、检查、修复与复验放在同一条执行路径，失败后按原因继续，证据过期只重验受影响部分。
+- 用项目已有规范与验收入口约束改版、跨仓集成和 UI 状态，保留已有能力与项目自定义配置。
+- 发布前刷新权威远端，核对变更范围、Tag、部署版本和回灌。续接先读回真实状态。
+- 提供可选的程序化检查与修复接口。普通任务和项目安装无需新建流程文档或安装 Node 依赖。
 
 普通任务直接调查、修改和验证；规划、授权、验证、Review 和事实持久化分别判断。
 Skills 按事实选择，工具可以替换，额外产物须有明确消费者。
@@ -21,14 +19,24 @@ Skills 按事实选择，工具可以替换，额外产物须有明确消费者�
 规则与交付入口：
 
 - [Dispatch（Agent 入口）](Workflow/dispatch.md)：任务路由、决策维度与 Skill 速查；
+- [正式发布与热修](Workflow/release.md)和[发布检查器](docs/automation.md#发布检查器)，从刷新权威远端到验证回灌；
 - [Workflow Core（深水区参考）](Workflow/core.md)：执行条件与动作边界；
 - [产物落档规则](Workflow/artifacts.md)：目录、归属、追溯和归档；
 - [Capability Contract](Workflow/capability-schema.md)、[行为场景](Workflow/scenarios.json)；
 - [Git 规则](Global-Rules/git-rules.md)；
-- [0.5.4 版本记录](docs/releases/0.5.4/README.md)、[执行链路设计](docs/sdd/prd-sdd-tdd-delivery-chain/design.md)；
+- [0.5.5 版本记录](docs/releases/0.5.5/README.md)、[执行链路设计](docs/sdd/prd-sdd-tdd-delivery-chain/design.md)；
 - [OpenSpec 接合指南](Design/development-paradigm-openspec-guide.md)。
+- [产品与界面设计就绪](Workflow/core.md#15-产品与界面设计就绪)、[现成设计方法接入](Design/design-methods.md)：
+  按缺口选取 PM Skills、Anthropic 等方法，复用有效设计，以可查看证据判断受影响切片。
 
-## 五个独立维度
+## 验收与修复
+
+- [按问题选择下一步](Workflow/quality-loop.md)与[工具选型](Design/delivery-tooling.md)
+- [可执行检查与复验](tools/delivery-checks/README.md)与[本次验证](docs/releases/0.5.5/evidence.md)
+
+## 可选检查视角
+
+以下五个视角保留兼容，不要求每次任务输出五维表。
 
 | 维度 | 可选策略 |
 | --- | --- |
@@ -60,7 +68,7 @@ Skills 按事实选择，工具可以替换，额外产物须有明确消费者�
 | `e2e-verification` | 局部检查不足以证明关键旅程时补充端到端证据 |
 | `delivery-walkthrough` | 为明确的异步 review、QA 或使用者生成走查材料 |
 | `post-dev-prd-sync` | 同步已批准且已交付行为；未批准的规格漂移只报告、不反写 PRD |
-| `release-handoff` | 独立发布消费者需要部署、验证、监控或回滚信息时使用 |
+| `release-handoff` | 实际发版核验与回执，或独立消费者需要部署、验证、监控及恢复信息 |
 | `collaboration-memory-maintainer` | 显式维护可确认、可过期、可审计的协作记忆 |
 
 `tic-workflow-orchestrator` 仅保留为复杂规划和旧版迁移的兼容能力，不是普通
@@ -93,8 +101,9 @@ bash /path/to/Team-Intelligence-Center/tools/install-codex-global.sh \
   --rules-dir /path/to/Team-Intelligence-Center
 ```
 
-Loader 只负责发现项目规则和提供 `tic-*` wrapper，不复制规则本体，也不
-覆盖项目级决策。
+Loader 与 `tic-*` wrapper 共用[只读定位脚本](tools/resolve-rules.sh)。未接入的项目
+不自动启用 TIC。项目专属要求写在 `AGENTS.md` 的 TIC 标记区外，模块入口、命令和
+验证环境记录在本项目的 adapter。多仓任务逐仓解析，具体示例见[使用指南](USAGE.md#5-规则源解析)。
 
 完整安装、更新和目录说明见 [`USAGE.md`](USAGE.md) 与
 [`docs/automation.md`](docs/automation.md)。
@@ -127,13 +136,13 @@ Loader 只负责发现项目规则和提供 `tic-*` wrapper，不复制规则本
 `0.1.0`、`0.2.0`、`0.2.1` 的历史记录均保存在
 [`docs/releases`](docs/releases)。
 
-`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3` 已归档，当前版本为 `0.5.4`（未发布）。
+`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4` 已归档。
 
 0.4.0 从未作为公开版本发布；其开发中的 Collaboration Memory 工作已合并
 到 0.5.0，不保留虚构的发布记录。
 
 当前开发证据见
-[`docs/releases/0.5.4`](docs/releases/0.5.4) 和
+[`docs/releases/0.5.5`](docs/releases/0.5.5) 和
 [研发链路验证](docs/test-evidence/prd-sdd-tdd-delivery-chain/README.md)。
 
 ## 验证
@@ -151,3 +160,15 @@ Project Adapter 与共享 memory 保留、全局 wrapper、Git 建议只读边�
 
 项目使用 Apache-2.0 License。贡献前请阅读
 [`CONTRIBUTING.md`](CONTRIBUTING.md) 和 [`SECURITY.md`](SECURITY.md)。
+
+## 工程责任与项目基线
+
+执行责任和交付终点以 Workflow Core §1.0、§2.2、§5 为准，前后端实施要求以
+Global-Rules/coding-rules.md §5.1 为准。adapter 工程基线链接已有规范、组件/主题、
+后端契约、验证与交付入口；不另立统一技术栈。安装器只发现规范候选，事实与冲突
+由 project-adapter-maintainer 按实际项目补齐。项目特有的执行方式与限制写入
+adapter“项目专属约定”并链接依据；通用规则与项目事实的边界见 core §1.2。
+
+刷新只更新可识别的 TIC 生成文件；自定义入口或受管块保留并报告，adapter 和
+memory 原样保留。已有项目相对规则 fallback 不被本机覆盖抹去；新增本机路径
+只放 gitignored 配置。代表项目验证通过后才推广，安装通过不等于业务已验收。

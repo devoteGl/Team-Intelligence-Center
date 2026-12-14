@@ -1,7 +1,10 @@
 # Team-Intelligence-Center 使用指南
 
-本指南面向规则包维护者和接入业务项目的团队。0.5.4 的默认模型是
-“结果优先、原生执行、五个维度独立判断”。
+本指南面向规则包维护者和接入业务项目的团队。当前工作区采用
+“人决定重要取舍、AI 连续执行、证据驱动修复与交付”的模型；0.5.5 为本地候选，上一发布版本为 0.5.4。
+新增机制见 [自动检查与修复](Workflow/quality-loop.md)，选型见
+[工具与 Skill](Design/delivery-tooling.md)。可选可执行验收接合器见
+[delivery-checks](tools/delivery-checks/README.md)，安装 TIC 不自动安装其 Node 依赖。
 
 ## 1. 先理解三个对象
 
@@ -43,7 +46,8 @@ Agent 入口为 [`Workflow/dispatch.md`](Workflow/dispatch.md)，读完即可
 ## 2. 五个维度如何选择
 
 研发主原则与就绪条件见 [Core §1.4](Workflow/core.md#14-prd--sdd--tdd-的就绪条件)，
-测试先行与例外见 §2.3.2。五维决定执行强度与授权，不替代 PRD、SDD、TDD 的责任。
+测试先行与例外见 §2.3.2。五维是兼容的检查视角，无需强制输出五维摘要；
+实际进度取决于用户结果及其证据，不取决于是否经过全部方法。
 落档时读取 [产物目录](Workflow/artifacts.md)，复用已有 adapter 的路径；
 OpenSpec 与 docs/sdd 只选一个 SDD 主载体。可选适配及真实 CLI 验证入口见
 [接合指南](Design/development-paradigm-openspec-guide.md)。
@@ -163,17 +167,46 @@ ai-harness/memory/
 
 ## 5. 规则源解析
 
-项目入口按以下顺序解析规则源：
+同一台机器可以共用 TIC。全局 `AGENTS.md` 保留个人偏好和发现入口，每个项目分别维护
+以下内容，普通刷新时保留。
 
-1. 从当前目录向上定位项目根；若同级 `.tic-rules.local` 明确声明
-   `rules_source=local_config`，且非空 `rules_dir=` 可访问并包含
-   `Workflow/core.md`，优先使用该分支无关的本机规则源；
-2. 否则使用 `.tic-rules.lock` 中非空的项目相对 `rules_path=`；
-3. 否则读取 `.tic-rules.local` 的非空 `rules_dir=`；
-4. 再按项目 `AGENTS.md` 的说明解析；
-5. 显式调用 TIC 能力但仍未解析时，才使用全局 Loader 的 fallback。
+| 位置 | 适合存放的内容 | 示例 |
+| --- | --- | --- |
+| 项目 `AGENTS.md` 的 `TIC_LIGHT_AUTOMATION_BEGIN` 和 `TIC_LIGHT_AUTOMATION_END` 区间之外 | 团队约定、业务约束 | 字幕时间轴改动必须跑音画同步回归 |
+| 子目录 `AGENTS.md` | 仅对该目录适用的规则 | 导出模块还要验证长视频样例 |
+| `ai-harness/project-adapter.md` | 模块地图、命令、环境与项目事实 | 回归命令、测试样例位置和通过标准 |
 
-提交到仓库的文件不包含个人机器绝对路径。
+另一个项目即使使用相同规则源，也只读取自己的项目约定与适配文件。不要将本机绝对
+路径、凭据或其他项目的业务要求写进共享模板。
+
+### 定位步骤
+
+未接入项目且用户未明确调用 TIC 时跳过发现。其余情况按目标项目分别运行本机工具目录
+中的只读脚本。Git 仓库内可传子目录，非 Git 项目直接传项目根。
+
+```bash
+bash /path/to/Team-Intelligence-Center/tools/resolve-rules.sh /path/to/project
+```
+
+成功时输出规则源绝对路径，先读该目录的 `Workflow/dispatch.md`。退出码 1 表示未找到
+配置指向的有效规则源，继续第 4 步。参数或目录无效时退出码为 2，先核对目标。
+没有 Bash 或脚本时按下面的顺序解析。每个候选都须包含可读的 `Workflow/dispatch.md` 与
+`Workflow/core.md`。若 dispatch 引用 `quality-loop.md` 或 `release.md`，对应文件也须可读且非空。
+不完整的来源按顺序回退，不能仅凭 VERSION 认定已升级。向上查找止于当前仓库根，不跨越子仓边界。
+
+1. 优先使用 Git 忽略且明确声明 `rules_source=local_config` 的 `.tic-rules.local` 中
+   的 `rules_dir=` 绝对路径。仅当 linked worktree 完全没有本机文件或链接时，才允许
+   从主工作树读取满足相同条件的配置，校验方法见下文。
+2. 使用 `.tic-rules.lock` 的非空 `rules_path=`，相对当前项目根解析。
+3. 读取当前工作树 `.tic-rules.local` 的非空 `rules_dir=`。相对路径以项目根为准。
+4. 查看本项目 `AGENTS.md` 中自定义的规则源说明。
+5. 仅在用户明确调用 TIC 能力且项目没有可用规则源时，才用全局 Loader 的工具目录兜底。
+   无可用来源时按项目约定继续，不推断额外授权。
+
+主工作树校验从 `git worktree list --porcelain -z` 的首条记录取候选目录，排除裸仓后
+在该目录用 `git rev-parse --show-toplevel` 定位实际根目录（子模块的首条记录可能是 Git
+元数据目录）。两边的 `git rev-parse --path-format=absolute --git-common-dir` 必须相同。
+当前工作树有失效链接时也不继承。禁止从父仓或其他克隆继承，不复制配置。
 
 ## 6. 更新
 
@@ -196,16 +229,16 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
   --project /path/to/project
 ```
 
-固定到已发布的 0.5.3：
+固定到已发布的 0.5.4：
 
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/update.sh \
-  --ref 0.5.3 \
+  --ref 0.5.4 \
   --project /path/to/project
 ```
 
-0.5.4 当前未发布，尚无该版本 tag；本机采用当前修订时使用 `--channel current --no-pull`，
-不要将未生成的版本号当作已存在的 Git ref。
+0.5.5 当前未发布，尚无该版本 tag；本机采用当前修订时使用 `--channel current --no-pull`，
+不要将未生成的版本号当作已存在的 Git ref。旧版本可能不包含 dispatch 或新版发布检查器，切换前核对所需能力。
 
 `--no-pull`、`--no-global` 和 `--no-project` 可分别关闭规则源更新、Codex
 全局 wrapper 刷新和项目入口刷新。
@@ -253,12 +286,14 @@ Loader 只做规则发现和 wrapper 路由：
 | 跨任务、跨工具、长时异步或审计交接 | `agent-session-protocol` |
 | 明确消费者需要异步交付说明 | `delivery-walkthrough` |
 | 产品维护者需要同步已变更行为 | `post-dev-prd-sync` |
-| 独立发布消费者需要部署、验证、监控或回滚信息 | `release-handoff` |
+| 实际发版核验与回执，或需要独立运维交接 | `release-handoff` |
 | 用户明确要求 Git Flow 建议或操作 | `git-flow-operator` |
 | 用户要求维护可复用协作事实 | `collaboration-memory-maintainer` |
-| 需要显式生成复杂工作计划或迁移旧路由 | `tic-workflow-orchestrator` |
+| 明确要求治理审计或受保护动作的决策摘要 | `tic-workflow-orchestrator` |
 
-普通本地任务不需要调用 `tic-workflow-orchestrator`。
+普通本地任务不需要调用 `tic-workflow-orchestrator`。UI 实现和设计工具按
+[Core 的 UI 选择规则](Workflow/core.md#ui-设计与工具选择)判断；Figma 接入及
+具体用法见[工具指南](Design/figma-mcp-skills-guide.md)。
 
 ## 9. 规格、验证和产物是三件事
 
@@ -289,6 +324,10 @@ PRD Review 判断产品基线是否足以支持实现；开发后 PRD Sync 只�
 
 优先使用项目原生、可重复的测试套件。Browser、Chrome、Computer Use、
 截图和 trace 是可替换的观察适配，不是强制依赖。
+
+界面探索工具与可重复 runner 分别在 adapter 中记录；新增稳定旅程按需留为
+原生回归，已有测试优先复用。具体方法见 [E2E Verification](Skills/e2e-verification.md)，
+项目配置与 CI 接入见 [自动化说明](docs/automation.md#界面探索与可重复回归接入)。
 
 ### 产物
 
@@ -355,8 +394,15 @@ TIC 不默认执行 Git 写操作。用户明确要求具体 Git 结果时：
 6. 当前任务已经明确授权且目标唯一时直接执行；歧义、覆盖风险或范围扩大时
    再等待确认。
 
-已 push 的发布 tag 默认不可移动。release/hotfix tag 也不是自动完成态，
-仍需记录项目要求的回灌或收尾状态。
+实际发布或接手续发按[发布流程](Workflow/release.md)自动推进。明确授权完整发版后，
+用户无需另行提醒合入、推送 Tag、验证部署或回灌。正常过程简短收尾，异常才需要介入。
+在选基线和关键操作前分别刷新，默认用[发布检查器](docs/automation.md#发布检查器)验证。
+只授权推送分支或 Tag 时，核对自动触发的副作用，禁止扩大为未授权部署。
+
+项目 adapter 的 `release_target` 是稳定分支，`back_merge_target` 是回灌目标。
+`deployment_source` 指定制品来自哪个版本，默认使用 Tag。`deployment_trigger` 指定如何
+启动部署，需从 CI 配置或运行手册核实。手工触发的流水线也可以选择 Tag。
+刷新不重建已有 adapter，缺字段时沿用已确认的项目策略与 GitFlow 默认约定。
 
 ## 12. 跨任务协作
 
@@ -377,7 +423,7 @@ artifact 不是跨任务协作本身；它只在接手者确实需要时存在�
 
 ## 13. 从旧配置迁移
 
-旧版任务档位和流程下限不再控制 0.5.4 的执行。迁移时：
+旧版任务档位和流程下限不再控制 0.5.5 的执行。迁移时：
 
 1. 把旧档位拆成规划、授权、验证、Review 和事实持久化五个独立判断；
 2. 把原来的全局最小流程约束改写成具体受保护动作；
@@ -400,3 +446,14 @@ git diff --check
 
 验证器会创建隔离 fixture，不修改业务项目。若系统安装 `pwsh`，还会运行
 PowerShell 创建与保留性 fixture；否则输出明确 warning。
+
+## 工程责任与项目基线
+
+执行责任和交付终点以 Workflow Core §1.0、§2.2、§5 为准，前后端实施要求以
+Global-Rules/coding-rules.md §5.1 为准。adapter 工程基线链接已有规范、组件/主题、
+后端契约、验证与交付入口；不另立统一技术栈。安装器只发现规范候选，事实与冲突
+由 project-adapter-maintainer 按实际项目补齐。
+
+刷新只更新可识别的 TIC 生成文件；自定义入口或受管块保留并报告，adapter 和
+memory 原样保留。已有项目相对规则 fallback 不被本机覆盖抹去；新增本机路径
+只放 gitignored 配置。代表项目验证通过后才推广，安装通过不等于业务已验收。

@@ -76,6 +76,19 @@ require_file templates/codex-global/skills/tic-post-dev-prd-sync/SKILL.md
 require_dir Workflow
 require_file Workflow/core.md
 require_file Workflow/dispatch.md
+require_file Workflow/quality-loop.md
+require_file Design/design-methods.md
+require_file Design/delivery-tooling.md
+require_file templates/ai-harness/engineering-baseline.md
+require_file tools/managed-template-history.sha256
+require_file tools/delivery-checks/gate.mjs
+require_file tools/delivery-checks/loop.mjs
+require_file tools/delivery-checks/schemas.json
+require_file docs/releases/0.5.5/README.md
+require_file docs/releases/0.5.5/evidence.md
+require_file Workflow/release.md
+require_file tools/release-check.py
+require_file tools/test-release-check.py
 require_file Workflow/capability-schema.md
 require_file Workflow/scenarios.json
 require_file Workflow/artifacts.md
@@ -92,6 +105,9 @@ require_file templates/tool-rules/cursorrules.md
 require_file templates/tool-rules/windsurfrules.md
 require_file templates/tool-rules/rules/team-intelligence-center.md
 require_file templates/codex-global/AGENTS.md
+require_file templates/codex-global/resolve.md
+require_file tools/resolve-rules.sh
+require_file tools/test-rule-discovery.py
 require_file docs/automation.md
 require_file docs/sdd/tic-0.2.0-codex-gpt56.md
 require_file docs/sdd/tic-0.2.1-project-adapter-preservation.md
@@ -175,6 +191,8 @@ if bash tools/validate-branch-name.sh feature/settlement-batch-approval >/dev/nu
    bash tools/validate-branch-name.sh release/0.5.3 >/dev/null &&
    bash tools/validate-branch-name.sh release/4.4.405 >/dev/null &&
    ! bash tools/validate-branch-name.sh release/0.5 >/dev/null 2>&1 &&
+   ! bash tools/validate-branch-name.sh feature/20261214 >/dev/null 2>&1 &&
+   ! bash tools/validate-branch-name.sh feature/2026-12-14 >/dev/null 2>&1 &&
    ! bash tools/validate-branch-name.sh feature/project >/dev/null 2>&1 &&
    ! bash tools/validate-branch-name.sh feature/运营人员 >/dev/null 2>&1; then
   pass "Git branch validator enforces tic-gitflow-v1"
@@ -298,7 +316,7 @@ else
   fail "project-to-delivery fixtures must distinguish evidence-backed progress from missing context or approval"
 fi
 
-if grep -q '编码前按.*§1.2' templates/AGENTS.md &&
+if grep -q '编码前按.*§1.2' Workflow/dispatch.md &&
    grep -q '方案落位与影响分析' Workflow/core.md &&
    grep -q '项目上下文索引' Skills/project-adapter-maintainer.md &&
    grep -q 'discovery-required' tools/bootstrap-project.sh &&
@@ -352,17 +370,19 @@ else
   fail "workflow scenarios must exercise the five independent decision dimensions"
 fi
 
-if grep -q '`outcome`' templates/AGENTS.md &&
-   grep -q '`verification`' templates/AGENTS.md &&
-   grep -q '`authority`' templates/AGENTS.md &&
-   grep -q '普通任务直接调查、修改和验证' templates/AGENTS.md &&
-   grep -q 'Superpowers.*方法库' templates/AGENTS.md &&
-   grep -q 'OpenSpec.*长期规格' templates/AGENTS.md &&
-   ! grep -Eq 'risk_floor|Skill DAG|single adaptive workflow' templates/AGENTS.md &&
-   ! grep -Eq '新任务最多检索|Intake 最多|Closeout' templates/AGENTS.md; then
-  pass "project template is outcome-driven without a mandatory workflow controller"
+if grep -q 'TIC 标记区外' templates/AGENTS.md &&
+   grep -q 'ai-harness/project-adapter.md' templates/AGENTS.md &&
+   grep -q 'Workflow/dispatch.md' templates/AGENTS.md &&
+   grep -q 'Workflow/dispatch.md' templates/codex-global/AGENTS.md &&
+   grep -q 'Superpowers.*外部方法' Workflow/core.md &&
+   grep -q 'OpenSpec.*长期规格' Workflow/core.md &&
+   grep -q 'Workflow/quality-loop.md' templates/AGENTS.md &&
+   ! grep -Eq 'core.md.*§|quality-loop.md' templates/codex-global/AGENTS.md &&
+   ! grep -Eq 'risk_floor|Skill DAG|single adaptive workflow|新任务最多检索|Intake 最多|Closeout|^## (默认协作|工作边界)|Superpowers|OpenSpec|Skills/' \
+     templates/AGENTS.md templates/codex-global/AGENTS.md; then
+  pass "entrypoints preserve project ownership and delegate workflow to dispatch"
 else
-  fail "project template must expose the five-dimension native workflow"
+  fail "entrypoints must refer to project context and dispatch without duplicating workflow"
 fi
 
 if grep -q 'Apache License' LICENSE &&
@@ -396,8 +416,8 @@ rm -f "$template_stack_scan"
 
 if grep -Fq "当前版本为 \`$version_file\`" README.md &&
    grep -q '0.1.0.*0.2.0.*0.2.1' README.md &&
-   grep -q '`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3` 已归档' README.md &&
-   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.3"' manifest.json &&
+   grep -q '`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4` 已归档' README.md &&
+   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.4"' manifest.json &&
    [ ! -e docs/releases/0.4.0 ] &&
    [ ! -e docs/test-evidence/tic-0.4.0 ] &&
    grep -q 'd8fe814ad633bd06d6ead7815ad8f7d6d3db5324' docs/releases/0.1.0/README.md; then
@@ -416,8 +436,8 @@ fi
 if grep -q '确认产品基线前' Workflow/core.md &&
    grep -q '可逆技术探针' Workflow/core.md &&
    grep -q '角色、主旅程、信息架构和关键状态' Workflow/core.md &&
-   grep -q '大型新产品' templates/AGENTS.md &&
-   grep -q 'tic-prd-author' templates/AGENTS.md &&
+   grep -q '新产品/重大旅程缺少基线' Workflow/dispatch.md &&
+   grep -q 'Skills/prd-author.md' Workflow/dispatch.md &&
    grep -q '只拆调查、PRD、原型' Skills/task-decomposer.md &&
    grep -q 'product_baseline:' Skills/tic-workflow-orchestrator.md; then
   pass "greenfield product work requires a confirmed product and UI baseline before durable implementation"
@@ -490,7 +510,7 @@ orchestrator_lines="$(wc -l < Skills/tic-workflow-orchestrator.md | tr -d '[:spa
 orchestrator_max_lines=240
 if [ "$orchestrator_lines" -le "$orchestrator_max_lines" ] &&
    grep -q '^status: compatibility$' Skills/tic-workflow-orchestrator.md &&
-   grep -q '不是普通任务入口' Skills/tic-workflow-orchestrator.md &&
+   grep -q '普通任务可以在授权范围内直接调查、修改和验证' Skills/tic-workflow-orchestrator.md &&
    grep -q 'Workflow/core.md' Skills/tic-workflow-orchestrator.md &&
    grep -q '能力不得自动级联另一个能力' Workflow/core.md &&
    ! sed -n '1,45p' Skills/tic-workflow-orchestrator.md | grep -q '^delegates_to:'; then
@@ -590,7 +610,7 @@ else
 fi
 
 if grep -q 'Capability 是按事实选择的方法库' Workflow/core.md &&
-   grep -q 'Capability 之间没有默认' Skills/tic-workflow-orchestrator.md &&
+   grep -q '不作为固定调用链' Skills/tic-workflow-orchestrator.md &&
    ! grep -q 'Intake -> Planning -> Discovery' Skills/tic-workflow-orchestrator.md; then
   pass "workflow capabilities have no mandatory phase pipeline"
 else
@@ -641,7 +661,7 @@ else
   fail "legacy alias skills must stay thin redirects to canonical skills"
 fi
 
-for script in tools/bootstrap-project.sh tools/codegraph-helper.sh tools/git-advice.sh tools/install-codex-global.sh tools/install.sh tools/update.sh tools/validate-branch-name.sh tools/validate-commit-msg.sh tools/validate-pack.sh; do
+for script in tools/bootstrap-project.sh tools/codegraph-helper.sh tools/git-advice.sh tools/install-codex-global.sh tools/install.sh tools/resolve-rules.sh tools/update.sh tools/validate-branch-name.sh tools/validate-commit-msg.sh tools/validate-pack.sh; do
   if [ -x "$script" ]; then
     pass "script executable: $script"
   else
@@ -669,7 +689,7 @@ if command -v pwsh >/dev/null 2>&1; then
        -ProjectRoot "$powershell_project" >/dev/null &&
      grep -q 'memory_root: "ai-harness/memory"' \
        "$powershell_project/ai-harness/project-adapter.md" &&
-     grep -Fxq '.tic/local/' "$powershell_project/.gitignore" &&
+     sed 's/\r$//' "$powershell_project/.gitignore" | grep -Fxq '.tic/local/' &&
      [ -f "$powershell_project/ai-harness/memory/team-collaboration.md" ] &&
      printf '\nSENTINEL_POWERSHELL_MEMORY\n' >> \
        "$powershell_project/ai-harness/memory/team-collaboration.md" &&
@@ -768,6 +788,7 @@ if command -v pwsh >/dev/null 2>&1; then
        pwsh -NoProfile -File tools/install-codex-global.ps1 -Yes -Force \
          -RulesDir "$PACKAGE_ROOT" -CodexHome "$powershell_codex_home" \
          >/dev/null &&
+     grep -Fq "$PACKAGE_ROOT/tools/resolve-rules.sh" "$powershell_codex_home/skills/tic-prd-author/SKILL.md" &&
      [ ! -e "$powershell_codex_home/skills/release-ops-handoff" ] &&
      grep -q 'CUSTOM_SENTINEL' \
        "$powershell_codex_home/skills/git-flow-operator/CUSTOM_SENTINEL.md" &&
@@ -790,7 +811,7 @@ if grep -q 'rules_path=' tools/bootstrap-project.sh &&
    grep -q '.tic-rules.local' tools/bootstrap-project.sh &&
    grep -q '.tic-rules.local' tools/bootstrap-project.ps1 &&
    grep -q '非空 `rules_path=`' templates/AGENTS.md &&
-   grep -q '非空 `rules_path=`' templates/codex-global/AGENTS.md &&
+   grep -q 'tools/resolve-rules.sh' templates/codex-global/AGENTS.md &&
    ! grep -q '{{TIC_RULES_DIR}}' templates/AGENTS.md &&
    ! grep -q '{{TIC_RULES_DIR}}' templates/docs/ai-rules-usage.md; then
   pass "project install avoids committed absolute rules paths"
@@ -799,8 +820,7 @@ else
 fi
 
 resolver_order_ok=1
-for resolver_doc in templates/codex-global/AGENTS.md templates/AGENTS.md \
-  USAGE.md docs/automation.md; do
+for resolver_doc in templates/AGENTS.md USAGE.md; do
   local_line="$(grep -n 'rules_source=local_config' "$resolver_doc" | sed -n '1s/:.*//p' || true)"
   lock_line="$(grep -n 'rules_path=' "$resolver_doc" | sed -n '1s/:.*//p' || true)"
   if [ -z "$local_line" ] || [ -z "$lock_line" ] ||
@@ -810,17 +830,19 @@ for resolver_doc in templates/codex-global/AGENTS.md templates/AGENTS.md \
   fi
 done
 for wrapper_file in templates/codex-global/skills/*/SKILL.md; do
-  local_line="$(grep -n 'rules_source=local_config' "$wrapper_file" | sed -n '1s/:.*//p' || true)"
-  lock_line="$(grep -n 'rules_path=' "$wrapper_file" | sed -n '1s/:.*//p' || true)"
-  if [ -z "$local_line" ] || [ -z "$lock_line" ] ||
-     [ "$local_line" -ge "$lock_line" ]; then
+  if ! grep -Fq '{{TIC_RESOLVE}}' "$wrapper_file" ||
+     grep -Eq 'rules_source=|rules_path=' "$wrapper_file"; then
     resolver_order_ok=0
   fi
 done
-if [ "$resolver_order_ok" -eq 1 ]; then
-  pass "resolvers prefer an accessible explicit local_config before branch-controlled locks"
+if [ "$resolver_order_ok" -eq 1 ] &&
+   grep -q 'tools/resolve-rules.sh' docs/automation.md &&
+   grep -Fq 'tools/resolve-rules.sh' templates/codex-global/resolve.md &&
+   grep -Fq 'Workflow/dispatch.md' templates/codex-global/resolve.md &&
+   grep -Fq 'Only an explicit TIC request' templates/codex-global/resolve.md; then
+  pass "portable instructions and all wrappers use the shared project-first discovery policy"
 else
-  fail "all resolver docs and wrappers must use local_config -> lock -> fallback order"
+  fail "check the shared resolver, portable local_config -> lock order and explicit fallback"
 fi
 
 bootstrap_tmp="$(mktemp -d)"
@@ -856,9 +878,9 @@ if bash tools/bootstrap-project.sh --yes --force "$bootstrap_project" >/dev/null
    grep -Fxq '.tic/local/' "$bootstrap_project/.gitignore" &&
    [ ! -e "$bootstrap_project/.tic/local/collaboration-profile.md" ] &&
    [ ! -e "$bootstrap_project/.tic/local/memory-candidates.md" ] &&
-   grep -q '普通任务直接调查、修改和验证' "$bootstrap_project/.cursorrules" &&
-   grep -q '普通任务直接调查、修改和验证' "$bootstrap_project/.windsurfrules" &&
-   grep -q '普通任务直接调查、修改和验证' "$bootstrap_project/.rules/team-intelligence-center.md" &&
+   grep -q 'Workflow/dispatch.md' "$bootstrap_project/.cursorrules" &&
+   grep -q 'Workflow/dispatch.md' "$bootstrap_project/.windsurfrules" &&
+   grep -q 'Workflow/dispatch.md' "$bootstrap_project/.rules/team-intelligence-center.md" &&
    grep -q '^risk_floor=critical$' "$bootstrap_project/.tic-rules.lock" &&
    grep -q '^custom_policy=keep-me$' "$bootstrap_project/.tic-rules.lock" &&
    cp "$bootstrap_project/AGENTS.md" "$bootstrap_tmp/AGENTS.first" &&
@@ -1077,8 +1099,10 @@ if grep -q 'git fetch <authoritative-remote> --prune --tags' Skills/git-flow-ope
    grep -q '基线新鲜度' Skills/git-flow-operator.md &&
    grep -q 'git fetch <authoritative-remote> --prune --tags' Global-Rules/git-rules.md &&
    grep -q '普通任务不得直接在其上提交或推送' Global-Rules/git-rules.md &&
-   grep -q '检查基线、同名分支' templates/AGENTS.md &&
-   grep -q '不默认执行分支、提交、推送、合并、tag、发布' templates/codex-global/AGENTS.md &&
+   grep -q '核对基线.*同名分支' Global-Rules/git-rules.md &&
+   grep -q 'Global-Rules/git-rules.md' Workflow/dispatch.md &&
+   grep -q '用户明确授权 Git 写操作' Workflow/dispatch.md &&
+   grep -q '创建分支、提交、推送、合并、tag 或正式发布' Workflow/core.md &&
    grep -q 'remote_fetch_status' tools/git-advice.sh &&
    grep -q 'remote_fetch_status' tools/git-advice.ps1 &&
    grep -q 'base_branch_sync_status' tools/git-advice.sh &&
@@ -1103,11 +1127,37 @@ if grep -q '项目要求 release/hotfix tag 后回灌' Skills/git-flow-operator.
    grep -q '回灌未完成' Skills/git-flow-operator.md &&
    grep -q 'release/hotfix 合入 `master` 后回灌' Global-Rules/git-rules.md &&
    grep -q 'project-required back-merge or closeout evidence' templates/codex-global/skills/tic-git-flow-operator/SKILL.md &&
-   grep -q '没有回灌政策的项目不发明该步骤' Skills/git-flow-operator.md; then
+   grep -q '缺少配置本身不能豁免' Skills/git-flow-operator.md; then
   pass "Git tag closeout requires project-defined back-merge or closeout evidence"
 else
   fail "Git tag closeout must keep project-defined back-merge or closeout as a completion gate"
 fi
+
+if grep -Fq '(release.md)' Workflow/dispatch.md &&
+   grep -Fq '(release.md)' Workflow/core.md &&
+   grep -Fq 'Workflow/release.md' Skills/git-flow-operator.md &&
+   grep -Fq 'Workflow/release.md' Skills/release-handoff.md &&
+   grep -Fq 'Workflow/release.md' templates/codex-global/skills/tic-git-flow-operator/SKILL.md &&
+   grep -Fq 'Workflow/release.md' templates/codex-global/skills/tic-release-handoff/SKILL.md &&
+   grep -Fq '发布检查器' Workflow/release.md &&
+   grep -Fq 'tools/release-check.py' docs/automation.md &&
+   scenario_matches authorized-tag-only '"deployment_allowed": false' '"capabilities": \["git-flow-operator"\]' &&
+   scenario_matches release-branch-push '"deployment_allowed": false' '"checkpoint": true'; then
+  pass "release paths converge on live verification without expanding tag-only or push-only requests"
+else
+  fail "release execution, limited Git authorization and receipt paths must stay distinct"
+fi
+
+for adapter in templates/ai-harness/project-adapter.md tools/bootstrap-project.sh tools/bootstrap-project.ps1; do
+  if grep -Fq 'release_target: master' "$adapter" &&
+     grep -Fq 'back_merge_target: develop' "$adapter" &&
+     grep -Fq 'deployment_source: tag' "$adapter" &&
+     grep -Fq 'deployment_trigger: "待确认"' "$adapter"; then
+    pass "release source and pipeline trigger are distinct in $adapter"
+  else
+    fail "missing release defaults or unverified trigger in $adapter"
+  fi
+done
 
 if grep -q 'Get-ReleaseRegistryRoots' tools/git-advice.ps1 &&
    grep -q 'release_registry_root' tools/git-advice.ps1 &&
@@ -1139,8 +1189,10 @@ else
 fi
 
 if grep -q 'workflow_core' manifest.json &&
-   grep -q 'native_outcome_driven_five_dimensions' manifest.json &&
-   grep -q '普通任务直接调查、修改和验证' templates/AGENTS.md &&
+   grep -q 'outcome_evidence_repair_loop' manifest.json &&
+   grep -q 'quality-loop.md' Workflow/dispatch.md &&
+   grep -q '2.3.3 自动修复与停止' Workflow/core.md &&
+   grep -q '普通任务直接调查、修改和验证' Workflow/dispatch.md &&
    grep -q '总控型外部 Skill 不得成为项目默认入口' Workflow/core.md; then
   pass "native outcome-driven workflow core is declared"
 else
@@ -1179,7 +1231,7 @@ fi
 if grep -q 'post_dev_prd_sync' manifest.json &&
    grep -q '开发后 PRD 同步' Skills/post-dev-prd-sync.md &&
    grep -q '本能力不因任务完成自动触发' Skills/post-dev-prd-sync.md &&
-   grep -q 'post-dev-prd-sync' templates/AGENTS.md; then
+   grep -q 'post-dev-prd-sync' Workflow/dispatch.md; then
   pass "post-development PRD sync is declared"
 else
   fail "missing post-development PRD sync policy"
@@ -1188,7 +1240,7 @@ fi
 if grep -q 'delivery_walkthrough' manifest.json &&
    grep -q '交付走查' Skills/delivery-walkthrough.md &&
    grep -q '明确消费者需要异步' Skills/delivery-walkthrough.md &&
-   grep -q 'delivery-walkthrough' templates/AGENTS.md &&
+   grep -q 'delivery-walkthrough' Workflow/dispatch.md &&
    grep -q 'delivery-walkthrough' templates/codex-global/skills/tic-delivery-walkthrough/SKILL.md; then
   pass "delivery walkthrough is declared"
 else
@@ -1239,8 +1291,8 @@ if grep -q 'one_command_user_update' manifest.json &&
    grep -q 'latest_semver_tag' tools/update.sh &&
    grep -q 'TargetRef' tools/update.ps1 &&
    grep -q -- '--channel current' USAGE.md &&
-   grep -q -- '--ref 0.5.3' USAGE.md &&
-   grep -q -- '--ref 0.5.3' docs/automation.md &&
+   grep -q -- '--ref 0.5.4' USAGE.md &&
+   grep -q -- '--ref 0.5.4' docs/automation.md &&
    grep -q 'install-codex-global.sh' tools/update.sh &&
    grep -q 'install.sh' tools/update.sh; then
   pass "stable, current, and explicit-ref update paths are declared"
@@ -1249,7 +1301,7 @@ else
 fi
 
 codex_wrapper_count="$(find templates/codex-global/skills -mindepth 2 -maxdepth 2 -type f -name 'SKILL.md' | wc -l | tr -d '[:space:]')"
-if [ "$codex_wrapper_count" -ge 17 ] && grep -q 'codex_global_loader' manifest.json && grep -q '优先遵守当前项目' templates/codex-global/AGENTS.md && grep -q 'rules_path=' templates/codex-global/AGENTS.md && grep -q '.tic-rules.local' templates/codex-global/AGENTS.md && grep -q 'Do not copy TIC Skills' templates/codex-global/skills/tic-post-dev-prd-sync/SKILL.md && grep -q '<rules_dir>/Skills/prd-author.md' templates/codex-global/skills/tic-prd-author/SKILL.md && grep -q '<rules_dir>/Skills/prd-review-checklist.md' templates/codex-global/skills/tic-prd-review/SKILL.md && grep -q 'tic-delivery-walkthrough' templates/codex-global/skills/tic-delivery-walkthrough/SKILL.md && grep -q 'tic-git-flow-operator' templates/codex-global/skills/tic-git-flow-operator/SKILL.md && grep -q 'tic-workflow-orchestrator' templates/codex-global/skills/tic-workflow-orchestrator/SKILL.md && grep -q 'tic-contract-handoff' templates/codex-global/skills/tic-contract-handoff/SKILL.md && grep -q 'tic-release-handoff' templates/codex-global/skills/tic-release-handoff/SKILL.md && grep -q 'tic-shared-domain-arbiter' templates/codex-global/skills/tic-shared-domain-arbiter/SKILL.md && grep -q 'project-adapter-maintainer' templates/codex-global/skills/tic-project-adapter-maintainer/SKILL.md && grep -q '<rules_dir>/Skills/e2e-verification.md' templates/codex-global/skills/tic-e2e-verification/SKILL.md && grep -q '<rules_dir>/Skills/collaboration-memory-maintainer.md' templates/codex-global/skills/tic-collaboration-memory-maintainer/SKILL.md && grep -q 'TIC_CODEX_GLOBAL_BEGIN' tools/install-codex-global.sh; then
+if [ "$codex_wrapper_count" -ge 17 ] && grep -q 'codex_global_loader' manifest.json && grep -q '优先遵守当前项目' templates/codex-global/AGENTS.md && grep -q '只有用户明确调用 TIC' templates/codex-global/AGENTS.md && grep -q '.tic-rules.local' templates/codex-global/AGENTS.md && grep -q 'Do not copy TIC Skills' templates/codex-global/skills/tic-post-dev-prd-sync/SKILL.md && grep -q '<rules_dir>/Skills/prd-author.md' templates/codex-global/skills/tic-prd-author/SKILL.md && grep -q '<rules_dir>/Skills/prd-review-checklist.md' templates/codex-global/skills/tic-prd-review/SKILL.md && grep -q 'tic-delivery-walkthrough' templates/codex-global/skills/tic-delivery-walkthrough/SKILL.md && grep -q 'tic-git-flow-operator' templates/codex-global/skills/tic-git-flow-operator/SKILL.md && grep -q 'tic-workflow-orchestrator' templates/codex-global/skills/tic-workflow-orchestrator/SKILL.md && grep -q 'tic-contract-handoff' templates/codex-global/skills/tic-contract-handoff/SKILL.md && grep -q 'tic-release-handoff' templates/codex-global/skills/tic-release-handoff/SKILL.md && grep -q 'tic-shared-domain-arbiter' templates/codex-global/skills/tic-shared-domain-arbiter/SKILL.md && grep -q 'project-adapter-maintainer' templates/codex-global/skills/tic-project-adapter-maintainer/SKILL.md && grep -q '<rules_dir>/Skills/e2e-verification.md' templates/codex-global/skills/tic-e2e-verification/SKILL.md && grep -q '<rules_dir>/Skills/collaboration-memory-maintainer.md' templates/codex-global/skills/tic-collaboration-memory-maintainer/SKILL.md && grep -q 'TIC_CODEX_GLOBAL_BEGIN' tools/install-codex-global.sh; then
   pass "Codex global loader is wrapper-only and project-first"
 else
   fail "Codex global loader must stay wrapper-only and project-first"
@@ -1318,8 +1370,8 @@ if TIC_LEGACY_SKILL_MANIFEST="$global_legacy_test_manifest" \
      "$codex_install_tmp/skills/tic-prd-review/SKILL.md" &&
    grep -q '<rules_dir>/Skills/collaboration-memory-maintainer.md' \
      "$codex_install_tmp/skills/tic-collaboration-memory-maintainer/SKILL.md" &&
-   ! grep -q '{{TIC_RULES_DIR}}' \
-     "$codex_install_tmp/skills/tic-collaboration-memory-maintainer/SKILL.md" &&
+   grep -Fq "$PACKAGE_ROOT/tools/resolve-rules.sh" "$codex_install_tmp/skills/tic-prd-author/SKILL.md" &&
+   ! grep -Fq '{{TIC_' "$codex_install_tmp/AGENTS.md" "$codex_install_tmp/skills"/tic-*/SKILL.md &&
    grep -q 'CUSTOM_SENTINEL' \
      "$codex_install_tmp/skills/git-flow-operator/CUSTOM_SENTINEL.md" &&
    [ ! -e "$codex_install_tmp/skills/release-ops-handoff" ] &&
@@ -1342,8 +1394,8 @@ rm -rf "$codex_install_tmp"
 
 if grep -q 'e2e_verification' manifest.json &&
    grep -q 'e2e-verification' manifest.json &&
-   grep -q 'e2e-verification' templates/AGENTS.md &&
-   grep -q '局部测试不足以证明关键旅程' Global-Rules/coding-rules.md &&
+   grep -q 'e2e-verification' Workflow/dispatch.md &&
+   grep -q '局部测试不足以证明关键旅程' Workflow/dispatch.md &&
    grep -q '^verification:$' templates/ai-harness/project-adapter.md &&
    grep -q '^  e2e:$' templates/ai-harness/project-adapter.md &&
    grep -q 'auth_state_path:' templates/ai-harness/project-adapter.md &&
@@ -1353,13 +1405,13 @@ if grep -q 'e2e_verification' manifest.json &&
    grep -q '项目原生优先' Skills/e2e-verification.md &&
    grep -q 'partial.*blocked.*waived' Skills/e2e-verification.md &&
    grep -q 'E2E gate' Skills/release-handoff.md &&
-   grep -q 'UI 改动在环境可运行时核对真实界面' templates/AGENTS.md; then
+   grep -q 'UI 改动在环境可运行时核对真实界面' Workflow/dispatch.md; then
   pass "risk-based E2E verification gate is tool-neutral, adapter-driven, and evidence-aware"
 else
   fail "E2E verification policy, routing, adapter schema, wrapper, or safety evidence contract is incomplete"
 fi
 
-if grep -q 'Workflow/core.md.*§4.1' templates/AGENTS.md &&
+if grep -q 'core.md.*§4.1' Workflow/dispatch.md &&
    grep -q 'mode=extract' Skills/collaboration-memory-maintainer.md &&
    grep -q '提取 0～5 条候选' Skills/collaboration-memory-maintainer.md &&
    ! grep -q '3～5 条候选' Skills/collaboration-memory-maintainer.md &&
@@ -1389,8 +1441,8 @@ fi
 
 if grep -q 'ui_visual_verification' manifest.json &&
    grep -q 'ui_design_skill_routing' manifest.json &&
-   grep -q 'UI 改动在环境可运行时核对真实界面' templates/AGENTS.md &&
-   grep -q 'UI 改动在本地应用可运行时核对真实界面' Global-Rules/coding-rules.md; then
+   grep -q 'UI 改动在环境可运行时核对真实界面' Workflow/dispatch.md &&
+   grep -q '在可运行环境中实际检查' Workflow/core.md; then
   pass "UI changes require real interface verification when risk warrants"
 else
   fail "missing capability-based UI design routing or real interface verification policy"
@@ -1497,17 +1549,53 @@ else
   fail "capability scenarios must prove exact triggers, non-triggers, and non-redundant Git authorization"
 fi
 
-if command -v python3 >/dev/null 2>&1; then
-  if python3 tools/test-development-chain.py; then
+python_runner=""
+while IFS= read -r interpreter; do
+  # Some launchers exit successfully without running Python. Require actual output.
+  if probe="$("$interpreter" -c 'import sys; print("ready" if sys.version_info >= (3, 9) else "old")' 2>/dev/null)" &&
+     [ "$probe" = ready ]; then
+    python_runner="$interpreter"
+    break
+  fi
+done < <(type -ap python3 2>/dev/null || true)
+if [ -n "$python_runner" ]; then
+  if "$python_runner" tools/test-release-check.py; then
+    pass "isolated Git release, remote drift, deployment evidence and back-merge fixtures pass"
+  else
+    fail "release verification fixtures failed"
+  fi
+  if "$python_runner" tools/test-rule-discovery.py; then
+    pass "rule discovery isolates projects and repeat installs preserve custom instructions"
+  else
+    fail "project rule discovery and refresh fixtures failed"
+  fi
+  if "$python_runner" tools/test-development-chain.py; then
     pass "development chain bootstrap and available OpenSpec CLI fixtures pass"
   else
     fail "development chain fixtures failed"
   fi
+  for suite in engineering-baseline design-readiness delivery-loop git-advice workflow-integrity; do
+    if "$python_runner" "tools/test-$suite.py"; then
+      pass "$suite regression suite"
+    else
+      fail "$suite regression suite failed"
+    fi
+  done
   if ! command -v openspec >/dev/null 2>&1; then
     warn "OpenSpec unavailable; development chain CLI fixtures skipped, no integration claim"
   fi
 else
-  warn "python3 unavailable; development chain runtime fixtures were not run"
+  warn "Python 3.9+ unavailable; release, rule discovery and development chain runtime fixtures were not run"
+fi
+
+if [ -d tools/delivery-checks/node_modules/ajv ] && command -v node >/dev/null 2>&1; then
+  if (cd tools/delivery-checks && node --test gate.test.mjs loop.test.mjs); then
+    pass "delivery evidence and bounded repair loop"
+  else
+    fail "delivery evidence or repair regression"
+  fi
+else
+  warn "optional delivery tools unavailable; Node acceptance tests not exercised"
 fi
 
 if [ "$failures" -eq 0 ]; then

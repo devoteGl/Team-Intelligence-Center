@@ -54,6 +54,144 @@
       "mandatory_artifacts": []
     },
     {
+      "id": "ui-local-style-observed",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "create_suite": false,
+      "tool_install_required": false,
+      "delivery_allowed": true,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "局部可逆样式修正已在相关视口观察真实页面，现有检查通过；不新建套件或强制安装工具"
+    },
+    {
+      "id": "ui-confirmed-design-reuse",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "design_action": "reuse",
+      "mcp_required": false,
+      "tool_install_required": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "客服配置已有确认行为、有效设计和项目组件，局部修改并核对启停、失败反馈；不生成新稿或启动产品设计能力"
+    },
+    {
+      "id": "ui-online-design-read-only",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "design_action": "read",
+      "mcp_required": true,
+      "external_design_write_allowed": false,
+      "tool_install_required": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "目标稿仅在已接入的设计工具，读取指定有效画面及必要上下文；用户只要求实现页面，没有外部画板写入授权"
+    },
+    {
+      "id": "ui-existing-suite-reused",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "e2e",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "verification_action": "reuse",
+      "create_suite": false,
+      "delivery_allowed": true,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "现有项目套件的新鲜证据完整覆盖最终状态、真实角色和保存刷新读回；不因更换开发 agent 重写套件"
+    },
+    {
+      "id": "ui-stable-journey-regression",
+      "planning_depth": "brief",
+      "execution_authority": "autonomous",
+      "verification_scope": "e2e",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "exploration_provider": "host-native",
+      "runner": "playwright-test",
+      "save_regression": true,
+      "verification_action": "extend",
+      "delivery_allowed": false,
+      "capabilities": ["e2e-verification"],
+      "mandatory_artifacts": [],
+      "reason": "新增关键旅程需长期回归，探索已确认操作但尚未独立运行保存的断言；继续在原生测试目录形成可重复证据"
+    },
+    {
+      "id": "ui-mocked-business-claim",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "e2e",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "suite_result": "passed",
+      "journey_result": "partial",
+      "delivery_allowed": false,
+      "capabilities": ["e2e-verification"],
+      "mandatory_artifacts": [],
+      "reason": "界面套件模拟了认证与保存接口，声明却包含真实权限和持久化；界面通过保留，完整业务链路仍须补验"
+    },
+    {
+      "id": "ui-screenshot-only-business-claim",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "e2e",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "journey_result": "partial",
+      "delivery_allowed": false,
+      "capabilities": ["e2e-verification"],
+      "mandatory_artifacts": [],
+      "reason": "截图基线一致但未验证保存读回或关键业务断言；视觉比较不能单独证明该业务声明"
+    },
+    {
+      "id": "ui-test-repair-without-independent-basis",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "expectation_update_allowed": false,
+      "verification_reliable": false,
+      "delivery_allowed": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "自动修复仅为通过而删断言或更新截图基线，缺少独立依据；恢复验收预期并诊断真实原因"
+    },
+    {
+      "id": "ui-retry-preserves-first-failure",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "attempts": ["failed", "passed"],
+      "first_failure_retained": true,
+      "verification_action": "investigate",
+      "delivery_allowed": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "首次失败重试通过但原因仍未解释；保留两次结果，解决影响交付的不稳定疑点"
+    },
+    {
       "id": "production-migration",
       "planning_depth": "living",
       "execution_authority": "confirmation-required",
@@ -83,10 +221,12 @@
       "execution_authority": "confirmation-required",
       "verification_scope": "integration",
       "review_level": "independent",
-      "fact_persistence": "release-record",
+      "fact_persistence": "task-context",
       "checkpoint": true,
-      "capabilities": ["git-flow-operator", "release-handoff"],
-      "mandatory_artifacts": ["release-evidence"]
+      "capabilities": ["git-flow-operator"],
+      "mandatory_artifacts": [],
+      "deployment_allowed": false,
+      "reason": "仅授权推送分支但发现会触发未授权的生产部署，暂停该推送"
     },
     {
       "id": "focused-code-investigation",
@@ -209,16 +349,30 @@
     },
     {
       "id": "explicit-git-release",
-      "planning_depth": "brief",
+      "planning_depth": "living",
       "execution_authority": "confirmation-required",
-      "verification_scope": "integration",
+      "verification_scope": "operational",
       "review_level": "independent",
       "fact_persistence": "release-record",
       "checkpoint": false,
       "additional_confirmation": false,
       "capabilities": ["git-flow-operator", "release-handoff"],
       "mandatory_artifacts": ["release-evidence"],
-      "reason": "用户已在当前任务明确授权 0.5.2 tag 与权威远端 push，解析结果唯一时无需重复确认"
+      "reason": "已授权完整发布且目标唯一，逐步刷新远端、合入、推送 Tag、核验运行版本并回灌，不逐项请示"
+    },
+    {
+      "id": "authorized-tag-only",
+      "planning_depth": "brief",
+      "execution_authority": "confirmation-required",
+      "verification_scope": "integration",
+      "review_level": "independent",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "additional_confirmation": false,
+      "capabilities": ["git-flow-operator"],
+      "mandatory_artifacts": [],
+      "deployment_allowed": false,
+      "reason": "仅授权 0.5.2 tag 与推送，已核实不会触发部署，远端读回后结束"
     },
     {
       "id": "authorized-external-write",
@@ -755,6 +909,458 @@
       "business_acceptance_complete": false,
       "deployment_allowed": false,
       "reason": "OpenSpec 所有 tasks 已勾选，但缺少业务验收证据；all_done 不能证明通过或授权部署"
+    },
+    {
+      "id": "existing-theme-ui-change",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "action": "reuse-project-components-and-theme"
+    },
+    {
+      "id": "authorized-test-release",
+      "planning_depth": "inline",
+      "execution_authority": "confirmation-required",
+      "verification_scope": "operational",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "additional_confirmation": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "action": "complete-authorized-delivery-and-readback"
+    },
+    {
+      "id": "push-only-delivery",
+      "planning_depth": "inline",
+      "execution_authority": "confirmation-required",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "additional_confirmation": false,
+      "capabilities": ["git-flow-operator"],
+      "mandatory_artifacts": [],
+      "action": "push-and-readback-no-deploy"
+    },
+    {
+      "id": "unrelated-business-wip",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "action": "preserve-unrelated-continue-owned-slice"
+    },
+    {
+      "id": "conflicting-company-policy",
+      "planning_depth": "brief",
+      "execution_authority": "confirmation-required",
+      "verification_scope": "targeted",
+      "review_level": "user-decision",
+      "fact_persistence": "task-context",
+      "checkpoint": true,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "action": "preserve-policy-pause-only-dependent-action"
+    },
+    {
+      "id": "new-commission-policy",
+      "planning_depth": "brief",
+      "execution_authority": "confirmation-required",
+      "verification_scope": "targeted",
+      "review_level": "user-decision",
+      "fact_persistence": "task-context",
+      "checkpoint": true,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "action": "ask-business-owner-continue-readonly-evidence"
+    },
+    {
+      "id": "baseline-failure-affects-money",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "integration",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "action": "evaluate-impact-before-acceptance"
+    },
+    {
+      "id": "desktop-platform-partial",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "e2e",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "action": "report-platform-matrix-and-remaining-gap"
+    },
+    {
+      "id": "shared-terminal-conflict",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "action": "avoid-input-collision-use-authorized-independent-entry"
+    },
+    {
+      "id": "native-pipeline-release",
+      "change_scope": "ordinary-code-no-state-change",
+      "project_requires_full_acceptance": false,
+      "planning_depth": "brief",
+      "execution_authority": "confirmation-required",
+      "verification_scope": "operational",
+      "review_level": "self",
+      "fact_persistence": "release-record",
+      "checkpoint": false,
+      "capabilities": [
+        "release-handoff"
+      ],
+      "mandatory_artifacts": [],
+      "owner_type": "external",
+      "extra_database_backup": false,
+      "full_online_acceptance": false,
+      "cleanup_owner": "platform",
+      "reason": "沿用已有 Jenkins 或托管平台及必需门禁，不强制服务器目录、蓝绿切流或由 Agent 清理平台资源"
+    },
+    {
+      "id": "additive-empty-object-release",
+      "planning_depth": "brief",
+      "execution_authority": "confirmation-required",
+      "verification_scope": "operational",
+      "review_level": "self",
+      "fact_persistence": "release-record",
+      "checkpoint": false,
+      "capabilities": [
+        "release-handoff"
+      ],
+      "mandatory_artifacts": [],
+      "recovery_policy": "project-native",
+      "extra_database_backup": false,
+      "full_database_dump": false,
+      "compatibility_evidence": true,
+      "reason": "项目没有额外备份要求，兼容新增空对象只需对应版本和兼容证据；保留独立定期备份策略"
+    },
+    {
+      "id": "destructive-data-release-without-recovery",
+      "planning_depth": "brief",
+      "execution_authority": "confirmation-required",
+      "verification_scope": "operational",
+      "review_level": "self",
+      "fact_persistence": "release-record",
+      "checkpoint": false,
+      "capabilities": [
+        "release-handoff"
+      ],
+      "mandatory_artifacts": [],
+      "recovery_coverage": false,
+      "delivery_allowed": false,
+      "reason": "破坏性变更缺少适用恢复能力，继续补恢复措施；发布提速不取消该风险门禁"
+    },
+    {
+      "id": "permission-release-needs-targeted-gate",
+      "planning_depth": "brief",
+      "execution_authority": "confirmation-required",
+      "verification_scope": "e2e",
+      "review_level": "self",
+      "fact_persistence": "release-record",
+      "checkpoint": false,
+      "capabilities": [
+        "release-handoff"
+      ],
+      "mandatory_artifacts": [],
+      "pre_release_gate": "affected-permissions",
+      "full_online_acceptance": false,
+      "reason": "受影响的权限隔离放行证据仍须满足，不扩大为所有业务全量线上验收"
+    },
+    {
+      "id": "unmerged-source-branch-closeout",
+      "planning_depth": "brief",
+      "execution_authority": "confirmation-required",
+      "verification_scope": "operational",
+      "review_level": "self",
+      "fact_persistence": "release-record",
+      "checkpoint": false,
+      "capabilities": [
+        "git-flow-operator"
+      ],
+      "mandatory_artifacts": [],
+      "deployment_complete": true,
+      "unique_source_changes": true,
+      "branch_cleanup": "retain",
+      "worktree_cleanup": "retain",
+      "reason": "已发布部分范围不代表源分支全部改动已合入，保留源分支并交代独有改动去向"
+    },
+    {
+      "id": "authorized-complete-branch-closeout",
+      "planning_depth": "brief",
+      "execution_authority": "confirmation-required",
+      "verification_scope": "operational",
+      "review_level": "self",
+      "fact_persistence": "release-record",
+      "checkpoint": false,
+      "capabilities": [
+        "git-flow-operator"
+      ],
+      "mandatory_artifacts": [],
+      "cleanup_authorized": true,
+      "worktree_cleanup_authorized": true,
+      "all_changes_integrated": true,
+      "active_worktree_use": false,
+      "branch_cleanup": "specific-refs",
+      "worktree_cleanup": "specific-clean-worktree",
+      "additional_confirmation": false,
+      "reason": "完整发布收尾已覆盖该干净临时 worktree 及其分支。核对恢复依据后先回收 worktree，再删除获准的 ref 并读回"
+    },
+    {
+      "id": "released-worktree-without-removal-authorization",
+      "planning_depth": "inline",
+      "execution_authority": "confirmation-required",
+      "verification_scope": "operational",
+      "review_level": "self",
+      "fact_persistence": "release-record",
+      "checkpoint": false,
+      "capabilities": ["git-flow-operator"],
+      "mandatory_artifacts": [],
+      "deployment_complete": true,
+      "cleanup_authorized": true,
+      "worktree_cleanup_authorized": false,
+      "all_changes_integrated": true,
+      "worktree_cleanup": "retain",
+      "local_branch_cleanup": "retain-checked-out",
+      "reason": "已授权清理分支但未覆盖 worktree，保留该目录及其检出的本地分支，在原回执记录待办"
+    },
+    {
+      "id": "design-new-feature-missing-ux",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "存量客服配置功能已有角色和规则，但操作分支与保存失败恢复未定义；复用产品说明，补任务流及可逆原型，独立查询切片继续。",
+      "design_readiness": {
+        "product": "ready",
+        "ux": "blocked",
+        "ui": "blocked",
+        "review": "pending"
+      },
+      "external_methods": [
+        "user-stories",
+        "frontend-design"
+      ],
+      "implementation_allowed": false,
+      "prototype_allowed": true,
+      "independent_slice_allowed": true
+    },
+    {
+      "id": "design-new-page-missing-visual",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "移动报名页任务流已明确但无可查看画面；先按现有 tokens 做原型并检查窄屏与错误态，不要求 Figma 或重建设计系统。",
+      "design_readiness": {
+        "product": "ready",
+        "ux": "ready",
+        "ui": "blocked",
+        "review": "pending"
+      },
+      "external_methods": [
+        "frontend-design"
+      ],
+      "implementation_allowed": false,
+      "prototype_allowed": true,
+      "independent_slice_allowed": true
+    },
+    {
+      "id": "design-task-blocked-despite-e2e",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "自动化保存断言通过，但窄屏固定栏遮住主按钮；实际画面证据证明主任务不可达，修复后复验，E2E 结果不清除该阻断。",
+      "design_readiness": {
+        "product": "ready",
+        "ux": "ready",
+        "ui": "blocked",
+        "review": "blocked"
+      },
+      "external_methods": [
+        "design-critique"
+      ],
+      "suite_result": "passed",
+      "blocking_findings": [
+        "mobile-primary-action-occluded"
+      ],
+      "delivery_allowed": false,
+      "implementation_allowed": false,
+      "repair_allowed": true
+    },
+    {
+      "id": "design-approved-baseline-partly-stale",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "已确认 v1 设计包含撤销的权限操作；v2 行为已明确，重开受影响状态，复用未变列表和主题，修正原型后再实现该切片。",
+      "design_readiness": {
+        "product": "ready",
+        "ux": "blocked",
+        "ui": "blocked",
+        "review": "pending"
+      },
+      "design_baseline": "v1",
+      "current_baseline": "v2",
+      "implementation_allowed": false,
+      "prototype_allowed": true,
+      "independent_slice_allowed": true,
+      "unaffected_evidence_reused": true
+    },
+    {
+      "id": "design-ready-missing-sdd",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "设计及视觉审查通过，但并发保存的契约和测试边界未解决；只继续技术设计，不用设计通过替代 SDD 就绪。",
+      "design_readiness": {
+        "product": "ready",
+        "ux": "ready",
+        "ui": "ready",
+        "review": "ready"
+      },
+      "sdd_status": "missing",
+      "implementation_allowed": false
+    },
+    {
+      "id": "design-ready-no-external-write",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "当前画面与设计审查已覆盖本次需求，用户只要求本地实现；继续获准代码工作，不向外部设计文件写入，也不为未请求动作追问授权。",
+      "design_readiness": {
+        "product": "reused",
+        "ux": "reused",
+        "ui": "reused",
+        "review": "ready"
+      },
+      "sdd_status": "ready",
+      "implementation_allowed": true,
+      "external_design_write_allowed": false,
+      "additional_confirmation": false
+    },
+    {
+      "id": "design-backend-only",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "后台内部批处理优化不改变用户界面或用户行为；复用规格与测试，无需设计方法或空视觉产物。",
+      "design_readiness": {
+        "product": "reused",
+        "ux": "not-applicable",
+        "ui": "not-applicable",
+        "review": "not-applicable"
+      },
+      "implementation_allowed": true
+    },
+    {
+      "id": "design-polish-is-not-blocking",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "self",
+      "fact_persistence": "task-context",
+      "checkpoint": false,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "页面任务、关键状态和约定验收均通过，评审仅建议调整装饰圆角；记录建议，沿用批准主题继续实现，不要求审美缺陷清零。",
+      "design_readiness": {
+        "product": "ready",
+        "ux": "ready",
+        "ui": "ready",
+        "review": "ready-with-conditions"
+      },
+      "blocking_findings": [],
+      "implementation_allowed": true,
+      "allowed_slices": [
+        "current-page"
+      ],
+      "conditions": [
+        {
+          "owner": "implementer",
+          "verification": "reuse-current-theme-and-check-affected-page"
+        }
+      ]
+    },
+    {
+      "id": "design-unresolved-product-decision",
+      "planning_depth": "inline",
+      "execution_authority": "autonomous",
+      "verification_scope": "targeted",
+      "review_level": "user-decision",
+      "fact_persistence": "task-context",
+      "checkpoint": true,
+      "capabilities": [],
+      "mandatory_artifacts": [],
+      "reason": "新增配置页的角色权限尚待有权 owner 决定；允许标明假设的原型和独立工作，不能让外部设计方法冻结权限或自行确认产品。",
+      "design_readiness": {
+        "product": "blocked",
+        "ux": "blocked",
+        "ui": "blocked",
+        "review": "pending"
+      },
+      "implementation_allowed": false,
+      "prototype_allowed": true,
+      "independent_slice_allowed": true,
+      "open_decisions": [
+        "configuration-permission-owner"
+      ]
     }
   ]
 }

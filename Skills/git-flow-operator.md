@@ -6,6 +6,7 @@ category: protected-action
 activation:
   when:
     - 用户要求创建、合并、推送、tag、回灌或发布 Git 引用
+    - 实际发版、热修或接手发布涉及 Git 引用及其验证
     - 项目政策要求为这些受保护动作生成可核对方案
   not_when:
     - 只读取 status、diff、log、show 或其他仓库事实
@@ -27,6 +28,7 @@ related:
 在执行 branch、merge、push、tag、back-merge 等动作前解析项目真实 Git 政策、
 目标引用和授权范围。规划或执行任何 Git 写操作时，必须先读取
 `Global-Rules/git-rules.md`；项目 adapter 可以声明经过确认的例外。
+实际发版、热修、上线或续发先读 [发布流程](../Workflow/release.md)，不要求用户逐项点名 Git 操作。
 
 ## 解析顺序
 
@@ -54,7 +56,8 @@ related:
 
 - 先解析 authoritative remote、base、target、tag 和待推送 ref；禁止把模糊
   glob 或未解析变量用于写操作。
-- 创建分支前，执行 `git fetch <authoritative-remote> --prune --tags`，核对基线新鲜度以及
+- 选基线、创建分支及合入、推送、打 Tag、部署、回灌前，按 Git 规则执行
+  `git fetch <authoritative-remote> --prune --tags` 或等价受限刷新，核对基线新鲜度以及
   `refs/heads/<branch>`、`refs/remotes/<remote>/<branch>` 是否已存在或分叉。
 - 写操作前展示或内部核对目标与影响。用户已在当前任务明确授权该结果，且
   目标可唯一、安全解析时，该授权已经充分，不再等待用户确认同一动作。
@@ -67,8 +70,12 @@ related:
 
 ## 发布收口
 
-项目要求 release/hotfix tag 后回灌时，继续记录项目集成分支回灌状态和项目要求的发布证据；回灌未完成、被明确豁免或由其他 owner 接手前，不声称整个发布
-闭环完成。没有回灌政策的项目不发明该步骤。
+默认 GitFlow 必须执行回灌。项目要求 release/hotfix tag 后回灌时，基于最新远端集成分支
+执行已授权的合并并验证远端包含本次发布和原有改动，保留项目集成分支回灌状态和项目要求的发布证据。
+回灌未完成时继续处理，转交或延期须说明实际状态。默认使用
+[`tools/release-check.py`](../docs/automation.md#发布检查器)复查，不能以本地合并、Tag 或上线成功代替。
+只有项目明确采用无需回灌的策略（例如单分支）时才标记不适用，缺少配置本身不能豁免。
 
-Git 操作不会自动触发规格、PRD、walkthrough 或 release handoff；这些能力按
-各自消费者和激活事实独立判断。
+只要求 Git 操作时不附加部署或交接。若推送会触发未授权的部署，先暂停该推送。
+实际发版后按[发版回执](release-handoff.md#发版回执)
+报告结果，缺项继续保留。
