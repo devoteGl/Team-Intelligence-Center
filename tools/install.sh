@@ -20,7 +20,7 @@ Defaults:
 
 Options:
   --preview       Show planned writes without changing files.
-  --refresh       Refresh generated entrypoint docs after backup; preserve the project adapter.
+  --refresh       Refresh recognized generated files; preserve customized files and the project adapter.
   --regenerate-adapter
                   Explicitly replace the project adapter with a newly detected profile after backup.
   --rules-dir PATH
