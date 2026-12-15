@@ -4,7 +4,13 @@
 用可独立选择的 Capability 承载调查、契约、验证、交接和项目记忆。
 人确认重要取舍，AI 连续执行，验收证据驱动自动修复与交付。
 
-> Public preview，当前已发布版本为 `0.5.5`。上一发布版本为 `0.5.4`。
+> 当前已发布版本为 `0.5.6`。见[版本记录](docs/releases/0.5.6/README.md)。
+
+## 0.5.6 的主要修订
+
+- 项目可以按环境分别声明测试和生产入口。独立核对测试构建与生产候选的版本映射。
+- 声明运行配置策略后，发布检查器校验工具、配置版本、回退依据及各单元业务能力回执。
+- [使用说明](docs/automation.md#环境与运行配置)与[验证记录](docs/releases/0.5.6/evidence.md)。
 
 ## 0.5.5 的主要修订
 
@@ -32,7 +38,7 @@ Skills 按事实选择，工具可以替换，额外产物须有明确消费者�
 ## 验收与修复
 
 - [按问题选择下一步](Workflow/quality-loop.md)与[工具选型](Design/delivery-tooling.md)
-- [可执行检查与复验](tools/delivery-checks/README.md)与[本次验证](docs/releases/0.5.5/evidence.md)
+- [可执行检查与复验](tools/delivery-checks/README.md)与[本次验证](docs/releases/0.5.6/evidence.md)
 
 ## 可选检查视角
 
@@ -136,7 +142,7 @@ Loader 与 `tic-*` wrapper 共用[只读定位脚本](tools/resolve-rules.sh)。
 `0.1.0`、`0.2.0`、`0.2.1` 的历史记录均保存在
 [`docs/releases`](docs/releases)。
 
-`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4` 已归档。
+`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4`、`0.5.5` 已归档。
 
 0.4.0 从未作为公开版本发布；其开发中的 Collaboration Memory 工作已合并
 到 0.5.0，不保留虚构的发布记录。

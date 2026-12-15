@@ -107,6 +107,65 @@ def refresh(plan):
     return current
 
 
+def runtime_policy(plan):
+    """Only projects declaring a runtime policy acquire the extra gates."""
+    path = Path(git("rev-parse", "--show-toplevel")) / "ai-harness/release-policy.json"
+    if not path.exists() and not path.is_symlink():
+        return None
+    document = read_json(path)
+    require(document.get("schema_version") == 1, "unsupported release policy")
+    policy = document["environments"].get(plan["environment"])
+    require(isinstance(policy, dict) and policy.get("provider"), "undeclared delivery environment")
+    require(policy.get("tagged_release", True) is True, "use the project test runner for this environment")
+    for name in plan["units"]:
+        unit = policy["units"].get(name)
+        require(isinstance(unit, dict) and isinstance(unit.get("test_job"), str) and unit["test_job"].strip(),
+                f"{name}: declare the test job")
+        caps = unit.get("capabilities")
+        require(isinstance(caps, list) and caps and all(isinstance(c, str) and c.strip() for c in caps),
+                f"{name}: declare required capabilities")
+    return policy
+
+
+def check_approval(plan, candidate, tag_object, approval):
+    profile = plan["runtime_policy"]
+    require(approval.get("environment") == plan["environment"] and
+            approval.get("provider") == profile["provider"], "unexpected release route")
+    require(approval.get("tag") == plan["tag"] and approval.get("source_commit") == candidate and
+            approval.get("tag_object") == tag_object, "wrong approved tag or commit")
+    for key in ("tool_sha256", "config_revision", "previous_revision"):
+        require(isinstance(approval.get(key), str) and re.fullmatch("[a-f0-9]{64}", approval[key]),
+                f"missing approved {key}")
+    require(set(approval["units"]) == set(plan["units"]), "approved unit mismatch")
+    for name in plan["units"]:
+        test = approval["units"][name]
+        rule = profile["units"][name]
+        require(test.get("job") == rule["test_job"] and test.get("status") == "passed" and
+                type(test.get("deploy_exit")) is int and test["deploy_exit"] == 0,
+                f"{name}: test deployment not verified")
+        require(valid_sha(test.get("mapped_sha")) and
+                test["mapped_sha"] == test.get("tested_sha") == test.get("runtime_sha"),
+                f"{name}: test/production mapping mismatch")
+        if rule.get("require_core_sha"):
+            require(valid_sha(test.get("core_sha")) and test["core_sha"] == test.get("tested_core_sha"),
+                    f"{name}: shared dependency mismatch")
+        for key in ("run", "mapping", "probe"):
+            require(isinstance(test.get(key), str) and test[key].strip(), f"{name}: missing test {key}")
+
+
+def check_runtime(plan, approval, receipt):
+    digest = hashlib.sha256(json.dumps(approval, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    require(receipt.get("approval_sha256") == digest, "deployment used different approval")
+    for key in ("provider", "tool_sha256", "config_revision", "previous_revision"):
+        require(approval[key] == receipt.get(key), f"runtime evidence mismatch: {key}")
+    for name, unit in receipt["units"].items():
+        require(unit.get("running_config_revision") == approval["config_revision"],
+                f"{name}: runtime configuration differs")
+        capabilities = unit.get("capabilities", {})
+        for cap in plan["runtime_policy"]["units"][name]["capabilities"]:
+            require(capabilities.get(cap) == "passed", f"{name}: required capability not verified: {cap}")
+
+
 def check_deployment(plan, candidate, receipt):
     require(receipt["environment"] == plan["environment"], "wrong deployment environment")
     units = receipt["units"]
@@ -174,10 +233,18 @@ def next_step(plan, now, args):
             return "merge"
         return "tag"
 
+    approval = None
+    if plan.get("runtime_policy"):
+        require(args.approval, "runtime policy requires --approval before deployment")
+        approval = read_json(args.approval)
+        check_approval(plan, candidate, now["tag"], approval)
     if not args.receipt:
         require(now["target"] == candidate, "stable advanced; check active deployment before proceeding")
         return "verify_deployment"
-    check_deployment(plan, candidate, read_json(args.receipt))
+    receipt = read_json(args.receipt)
+    check_deployment(plan, candidate, receipt)
+    if approval:
+        check_runtime(plan, approval, receipt)
     return "verified" if contains(now["integration"], candidate) else "back_merge"
 
 
@@ -195,6 +262,7 @@ def main():
                        help="full includes the frozen integration tip; hotfix/selected use a scoped source")
     check.add_argument("--candidate", required=True)
     check.add_argument("--receipt", type=Path)
+    check.add_argument("--approval", type=Path, help="reviewed per-environment test and runtime manifest")
     args = parser.parse_args()
     result = {}
     try:
@@ -207,6 +275,13 @@ def main():
             plan = read_json(args.plan)
             require(plan["endpoint"] and plan["refs"]["tag"] is None, "invalid release snapshot")
         validate_plan(plan)
+        profile = runtime_policy(plan)
+        if args.command == "start":
+            if profile:
+                plan["runtime_policy"] = profile
+        else:
+            require(plan.get("runtime_policy") == profile, "project runtime policy changed or missing")
+            require(not args.approval or profile, "approval provided without a project runtime policy")
         refs = refresh(plan)
         result["refs"] = refs
         if args.command == "start":
@@ -220,7 +295,7 @@ def main():
             result["candidate"] = args.candidate
         print(json.dumps(dict(result, state=state)))
         return 0 if state in ("snapshot", "verified") else 3
-    except (Blocked, OSError, ValueError, KeyError, TypeError, IndexError, subprocess.TimeoutExpired) as exc:
+    except (Blocked, OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, subprocess.TimeoutExpired) as exc:
         reason = str(exc) if isinstance(exc, Blocked) else type(exc).__name__
         print(json.dumps(dict(result, state="blocked", reason=reason)))
         return 2

@@ -26,7 +26,11 @@ class IntegrityTests(unittest.TestCase):
         version = read("VERSION").strip()
         self.assertEqual(data["version"], version)
         self.assertEqual(data["package_id"], "Team_Intelligence_Center_" + version)
-        self.assertIn(f"当前已发布版本为 `{version}`", read("README.md"))
+        published = data["published_version"]
+        if published != version:
+            self.assertEqual(Path(data["automation_policy"]["previous_version_archive"]).name, published)
+            self.assertIn(f"当前工作区版本为 `{version}`", read("README.md"))
+        self.assertIn(f"当前已发布版本为 `{published}`", read("README.md"))
         self.assertIn(version, read("CHANGELOG.md"))
         for key in ("workflow_dispatch", "workflow_core", "release_workflow", "quality_loop",
                     "design_methods", "delivery_tooling", "behavior_scenarios"):

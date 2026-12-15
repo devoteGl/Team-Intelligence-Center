@@ -87,6 +87,57 @@ class ReleaseTests(unittest.TestCase):
         self.git("push", "-q", "origin", "HEAD", cwd=self.peer)
         return updated
 
+    def profile(self):
+        path = self.work / 'ai-harness/release-policy.json'
+        path.parent.mkdir()
+        path.write_text(json.dumps({'schema_version':1,'environments':{'prod': {
+            'provider':'server','units':{'api':{'capabilities':['search'],'test_job':'test-api'},
+                                         'web':{'capabilities':['page'],'test_job':'test-web'}}}}}))
+        return path
+
+    def test_runtime_policy_blocks_stale_config_and_missing_business_proof(self):
+        self.profile()
+        self.start()
+        self.publish()
+        self.git('push','-q','company','HEAD:integration')
+        self.deploy()
+        self.check('blocked',receipt=True)
+        approval=self.base/'approved.json'
+        tests={name:dict(status='passed',deploy_exit=0, tested_sha=self.first, mapped_sha=self.first,
+                         runtime_sha=self.first,probe='smoke/ok',mapping='sync/1',job='test-'+name,run='ci/23')
+               for name in ['api','web']}
+        auth={'provider':'server','environment':'prod','tag':self.tag,'tag_object':self.git('rev-parse',self.tag),
+              'source_commit':self.source,'tool_sha256':'a'*64,'config_revision':'b'*64,
+              'previous_revision':'c'*64,'units':tests}
+        approval.write_text(json.dumps(auth))
+        import hashlib
+        receipt=json.loads(self.receipt.read_text())
+        receipt.update(provider='server', tool_sha256='a'*64, config_revision='b'*64, previous_revision='c'*64,
+                       approval_sha256=hashlib.sha256(json.dumps(auth,sort_keys=True,separators=(',',':')).encode()).hexdigest())
+        for name,cap in [('api','search'),('web','page')]:
+            receipt['units'][name].update(running_config_revision='b'*64,capabilities={cap:'passed'})
+        args=['--candidate',self.source,'--approval',str(approval)]
+        self.run_check('check','verify_deployment',*args)
+        for key, bad in [('provider','wrong'),('tool_sha256','e'*64),('config_revision','d'*64),
+                         ('previous_revision','b'*64),('approval_sha256','a'*64),
+                         ('running_config_revision','d'*64),('capabilities',{})]:
+            with self.subTest(key=key):
+                changed=json.loads(json.dumps(receipt))
+                (changed if key in receipt else changed['units']['api'])[key]=bad
+                self.receipt.write_text(json.dumps(changed))
+                self.run_check('check','blocked',*args,'--receipt',str(self.receipt))
+        self.receipt.write_text(json.dumps(receipt))
+        self.run_check('check','verified',*args,'--receipt',str(self.receipt))
+        tests['api']['deploy_exit']=1
+        approval.write_text(json.dumps(auth))
+        self.run_check('check','blocked',*args)
+
+    def test_disappearing_project_policy_cannot_downgrade_a_plan(self):
+        p=self.profile()
+        self.start()
+        p.unlink()
+        self.check('blocked')
+
     def test_full_cycle_resume_and_concurrent_back_merge(self):
         self.start()
         self.check("merge")

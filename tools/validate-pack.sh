@@ -84,6 +84,8 @@ require_file tools/managed-template-history.sha256
 require_file tools/delivery-checks/gate.mjs
 require_file tools/delivery-checks/loop.mjs
 require_file tools/delivery-checks/schemas.json
+require_file docs/releases/0.5.6/README.md
+require_file docs/releases/0.5.6/evidence.md
 require_file docs/releases/0.5.5/README.md
 require_file docs/releases/0.5.5/evidence.md
 require_file Workflow/release.md
@@ -414,10 +416,12 @@ else
 fi
 rm -f "$template_stack_scan"
 
-if grep -Fq "当前已发布版本为 \`$version_file\`" README.md &&
+published_version="$(sed -n 's/.*"published_version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' manifest.json)"
+if grep -Fq "当前已发布版本为 \`$published_version\`" README.md &&
+   grep -Fq "\`$version_file\`" README.md &&
    grep -q '0.1.0.*0.2.0.*0.2.1' README.md &&
-   grep -q '`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4` 已归档' README.md &&
-   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.4"' manifest.json &&
+   grep -q '`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4`、`0.5.5` 已归档' README.md &&
+   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.5"' manifest.json &&
    [ ! -e docs/releases/0.4.0 ] &&
    [ ! -e docs/test-evidence/tic-0.4.0 ] &&
    grep -q 'd8fe814ad633bd06d6ead7815ad8f7d6d3db5324' docs/releases/0.1.0/README.md; then
@@ -1291,8 +1295,8 @@ if grep -q 'one_command_user_update' manifest.json &&
    grep -q 'latest_semver_tag' tools/update.sh &&
    grep -q 'TargetRef' tools/update.ps1 &&
    grep -q -- '--channel current' USAGE.md &&
-   grep -q -- "--ref $version_file" USAGE.md &&
-   grep -q -- "--ref $version_file" docs/automation.md &&
+   grep -q -- "--ref $published_version" USAGE.md &&
+   grep -q -- "--ref $published_version" docs/automation.md &&
    grep -q 'install-codex-global.sh' tools/update.sh &&
    grep -q 'install.sh' tools/update.sh; then
   pass "stable, current, and explicit-ref update paths are declared"

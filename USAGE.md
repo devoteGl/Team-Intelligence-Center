@@ -1,7 +1,7 @@
 # Team-Intelligence-Center 使用指南
 
 本指南面向规则包维护者和接入业务项目的团队。当前工作区采用
-“人决定重要取舍、AI 连续执行、证据驱动修复与交付”的模型；当前发布版本为 0.5.5，上一发布版本为 0.5.4。
+“人决定重要取舍、AI 连续执行、证据驱动修复与交付”的模型；当前已发布版本为 0.5.6。
 新增机制见 [自动检查与修复](Workflow/quality-loop.md)，选型见
 [工具与 Skill](Design/delivery-tooling.md)。可选可执行验收接合器见
 [delivery-checks](tools/delivery-checks/README.md)，安装 TIC 不自动安装其 Node 依赖。
@@ -229,11 +229,11 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
   --project /path/to/project
 ```
 
-固定到已发布的 0.5.5：
+固定到已发布的 0.5.6：
 
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/update.sh \
-  --ref 0.5.5 \
+  --ref 0.5.6 \
   --project /path/to/project
 ```
 
@@ -397,6 +397,10 @@ TIC 不默认执行 Git 写操作。用户明确要求具体 Git 结果时：
 用户无需另行提醒合入、推送 Tag、验证部署或回灌。正常过程简短收尾，异常才需要介入。
 在选基线和关键操作前分别刷新，默认用[发布检查器](docs/automation.md#发布检查器)验证。
 只授权推送分支或 Tag 时，核对自动触发的副作用，禁止扩大为未授权部署。
+
+0.5.6 支持在项目的 `ai-harness/release-policy.json` 按环境声明交付入口、
+测试来源和能力验收要求。[运行配置检查](docs/automation.md#环境与运行配置)说明放行材料、
+回退和缺失证据的处理。已有项目按各自策略启用。
 
 项目 adapter 的 `release_target` 是稳定分支，`back_merge_target` 是回灌目标。
 `deployment_source` 指定制品来自哪个版本，默认使用 Tag。`deployment_trigger` 指定如何
