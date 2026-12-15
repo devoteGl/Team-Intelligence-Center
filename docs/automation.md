@@ -1,11 +1,11 @@
-# Team-Intelligence-Center 0.5.5 轻量自动化设计
+# Team-Intelligence-Center 0.5.6 轻量自动化设计
 
 ## 目标
 
 自动化层只负责安装、更新、发现规则源和验证规则包，不把研发方法固化成
 一条强制流水线。
 
-0.5.5 的边界是：
+0.5.6 的边界是：
 
 - `Workflow/core.md` 提供 outcome-driven 的五维独立决策；
 - `Skills/*.md` 提供可独立选择的 Capability；
@@ -112,7 +112,7 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
 
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/update.sh \
-  --ref 0.5.5 \
+  --ref 0.5.6 \
   --project /path/to/project
 ```
 
@@ -341,6 +341,42 @@ python3 "$RULES_DIR/tools/release-check.py" check --plan "$RUN_DIR/plan.json" \
 入口为 [dispatch](../Workflow/dispatch.md) 和 [quality-loop](../Workflow/quality-loop.md)。
 已有 runner 和项目策略优先。需要机器检查时，参考 [接口与示例](../tools/delivery-checks/README.md)。
 触发了修复动作后必须再次核对真实结果，检查器通过只证明声明的范围。
+
+### 环境与运行配置
+
+0.5.6 的 GitFlow 检查器在目标仓库根自动发现项目自有的 `ai-harness/release-policy.json`。
+未声明时沿用既有校验。安装器不创建或覆盖策略。一个最小示例为
+
+```json
+{
+  "schema_version": 1,
+  "environments": {
+    "test": {"provider": "team-ci", "tagged_release": false},
+    "production": {
+      "provider": "direct-server",
+      "units": {"api": {"test_job": "api-test", "capabilities": ["catalog-read"]}}
+    }
+  }
+}
+```
+
+`start` 固定当前环境策略，`check` 在刷新远端前检查策略未丢失或改变。
+`tagged_release: false` 的环境交由其项目原生测试流程处理。对已发布 Tag 的生产部署，
+在实际部署之前和读回后使用同一份独立核验的 `--approval approved.json`，后一次同时提供
+`--receipt deployment.json`。Tag 自动触发的项目应在平台真正放量前执行，不能绕过授权。
+策略、批准清单和实际回执分开维护。
+
+- 批准清单包含 `environment`、`provider`、`tag`、`tag_object`、`source_commit`、
+  `tool_sha256`、`config_revision`、`previous_revision` 和本次 `units`。后面三个指纹使用
+  64 位小写十六进制。每个单元的独立测试证据包含 `job`、`run`、`mapped_sha`、
+  `tested_sha`、`runtime_sha`、`mapping`、`probe`、整数 `deploy_exit` 和 `status`。
+  受测、运行及映射提交必须一致，部署退出码为零且状态为 passed。声明
+  `require_core_sha: true` 时还要匹配 `core_sha` 与 `tested_core_sha`。
+- 回执沿用上述部署格式，另含 `provider`、三个指纹及 `approval_sha256`。批准文件用 Python
+  的 `json.dumps(obj, sort_keys=True, separators=(',', ':')).encode()` 规范化再计算 SHA-256。
+  每个单元另含 `running_config_revision` 和 `capabilities`，后者逐能力记录 passed。
+- 只有原生部署工具可以读回真实容器和业务探针。检查器验证给定证据的一致性，不能判断
+  人工编造的回执。生产批准清单放在独立受控位置，不在代码仓内保存私有配置。
 
 ## 验证器
 

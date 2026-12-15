@@ -90,7 +90,7 @@ related:
 artifact roots、PRD owner、Git profile、权威 remote、受保护分支、commit
 message、分支/tag/回灌政策及发布登记位置。分别核对 `release_target`、`back_merge_target`、
 `deployment_source` 与 `deployment_trigger`，从运行配置确认触发副作用，不把模板值当作实测结果。
-只维护项目实际使用的部分。Git
+测试与生产分开核对执行方、候选映射、运行配置历史、能力探针和回退边界。项目自有的 `ai-harness/release-policy.json` 只按已确认事实更新，普通刷新不得覆盖。只维护项目实际使用的部分。Git
 字段缺失时先与 `Global-Rules/git-rules.md` 对照，不从当前所在分支反推政策。
 
 界面验证接入分别维护探索工具与可重复 runner，链接浏览器/视口配置，核实启动、
