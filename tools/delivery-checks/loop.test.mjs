@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { digest, fileDigest } from './gate.mjs';
-import { runDelivery } from './loop.mjs';
+import { runDelivery, runPlan } from './loop.mjs';
 
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'tic-loop-'));
@@ -158,4 +158,94 @@ test('changes to a second consumer reopen its requirement even after a successfu
   } });
   assert.equal(result.result, 'passed');
   assert.deepEqual(f.records.map(entry => entry.next_action), ['deliver', 'repair', 'deliver']);
+});
+
+
+test('plan orders dependencies, repairs, verifies and continues independent work', async t => {
+  const make = async id => {
+    const f = await fixture(t);
+    f.contract.id = id;
+    return { ...f, actions: { repair: () => writeFile(f.input, 'all rows') } };
+  };
+  const independent = await make('independent'), consumer = await make('consumer');
+  const denied = await make('gated'), deferred = await make('deferred');
+  consumer.requires = ['independent'];
+  deferred.requires = ['gated'];
+  let calls = 0;
+  denied.execute = () => { calls++; };
+  consumer.execute = () => { calls++; };
+  consumer.authorized = true;
+  const events = [];
+  const result = await runPlan({ tasks: [consumer, deferred, denied, independent], record: v => events.push(v) });
+  assert.deepEqual(result.steps, { gated:'authorization', independent:'deliver', consumer:'deliver', deferred:'dependency' });
+  assert.equal(calls, 1);
+  assert.equal(result.complete, false);
+  assert.deepEqual(events.filter(e => e.id === 'consumer').map(e => e.state), ['started','checked','checked']);
+});
+
+test('recovery uses readback and never replays a timed-out external action', async t => {
+  const f = await fixture(t);
+  let writes = 0;
+  const task = { ...f, authorized:true, execute: () => { writes++; throw Error('unknown'); } };
+  const args = { tasks:[task], record:()=>{} };
+  assert.equal((await runPlan(args)).steps.export, 'reconcile');
+  await writeFile(f.input, 'all rows');
+  assert.equal((await runPlan({ ...args, started:['export'] })).complete, false);
+  task.readback = () => 'confirmed';
+  assert.equal((await runPlan({ ...args, started:['export'] })).complete, true);
+  assert.equal(writes, 1);
+});
+
+test('a later change invalidates completed evidence and dependent results', async t => {
+  const a = await fixture(t), b = await fixture(t);
+  b.contract.id = 'consumer';
+  await writeFile(a.input,'all rows');
+  await writeFile(b.input,'all rows');
+  const task = { ...b, authorized:true, requires:['export'], execute: () => writeFile(a.input,'stale') };
+  const outcome = await runPlan({tasks:[a,task], record:()=>{}});
+  assert.deepEqual(outcome.steps,{export:'reverify', consumer:'reverify'});
+  await assert.rejects(runPlan({tasks:[{ ...a, requires:['absent'] }],record:()=>{}}),/dependency/);
+});
+
+test('failed readback or repair blocks only that chain, journal failures stop the plan', async t => {
+  const a = await fixture(t), b = await fixture(t), c = await fixture(t);
+  b.contract.id = 'repair';
+  c.contract.id = 'independent';
+  await writeFile(c.input, 'all rows');
+  const fail = () => { throw Error('unavailable'); };
+  const tasks = [{ ...a, execute: fail, readback: fail }, { ...b, actions: { repair: fail } }, c];
+  const result = await runPlan({ tasks, started:['export'], record:()=>{} });
+  assert.deepEqual(result.steps, {export:'reconcile', repair:'reconcile', independent:'deliver'});
+  await assert.rejects(runPlan({tasks:[c],record:fail}), /unavailable/);
+});
+
+test('preflight rejects a bad later runner before writes, artifacts must stay intact', async t => {
+  const a = await fixture(t), b = await fixture(t);
+  b.contract.id = 'later';
+  let writes = 0;
+  const task = {...a, authorized:true, execute:()=>{writes++;}};
+  await assert.rejects(runPlan({tasks:[task, {...b, verify:null}],record:()=>{}}), /verify/);
+  assert.equal(writes, 0);
+  await writeFile(a.input, 'all rows');
+  await writeFile(b.input, 'all rows');
+  const erase = () => rm(join(a.root, 'actual-1'));
+  const result = await runPlan({tasks:[a,{...b,authorized:true,execute:erase}],record:()=>{}});
+  assert.deepEqual(result.steps, {export:'reverify',later:'deliver'});
+});
+
+test('lost response is reconciled immediately and the next task proceeds without another prompt', async t => {
+  const a = await fixture(t), b = await fixture(t);
+  b.contract.id = 'acceptance';
+  const events = [];
+  const first = { ...a, authorized:true, execute:async () => {
+    await writeFile(a.input, 'all rows');
+    throw Error('lost response');
+  }, readback:async () => await readFile(a.input,'utf8') === 'all rows' ? 'confirmed' : 'unknown' };
+  const last = { ...b, requires:['export'], authorized:true, execute:()=>writeFile(b.input,'all rows') };
+  const done = await runPlan({tasks:[last, first],record:e=>events.push(e)});
+  assert.equal(done.complete, true);
+  assert.deepEqual(events.map(e=>[e.id,e.state]), [
+    ['export','started'],['export','checked'],['acceptance','started'],['acceptance','checked']]);
+  const pending = await runPlan({tasks:[a],started:['export'],record:()=>{}});
+  assert.equal(pending.steps.export, 'reconcile');
 });

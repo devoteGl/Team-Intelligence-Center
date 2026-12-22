@@ -45,22 +45,18 @@ if (-not $ProjectProvided -and $ResolvedProjectRoot -eq $PackageRoot) {
 
 if (Get-Command bash -ErrorAction SilentlyContinue) {
     bash $validate | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Rule package validation failed" }
 } else {
     Write-Warning "bash not found; skipping validate-pack.sh before install."
 }
 
-$bootstrapArgs = @("-Yes", "-ProjectRoot", $ResolvedProjectRoot)
-if ($Preview) {
-    $bootstrapArgs = @("-DryRun", "-ProjectRoot", $ResolvedProjectRoot)
+$bootstrapArgs = @{
+    ProjectRoot = $ResolvedProjectRoot
+    Yes = (-not $Preview)
+    DryRun = $Preview
+    Force = $Refresh
+    RegenerateAdapter = $RegenerateAdapter
 }
-if ($Refresh) {
-    $bootstrapArgs += "-Force"
-}
-if ($RegenerateAdapter) {
-    $bootstrapArgs += "-RegenerateAdapter"
-}
-if (-not [string]::IsNullOrWhiteSpace($RulesDir)) {
-    $bootstrapArgs += @("-RulesDir", $RulesDir)
-}
+if ($RulesDir) { $bootstrapArgs.RulesDir = $RulesDir }
 
 & $bootstrap @bootstrapArgs

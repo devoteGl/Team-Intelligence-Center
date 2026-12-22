@@ -84,6 +84,16 @@ require_file tools/managed-template-history.sha256
 require_file tools/delivery-checks/gate.mjs
 require_file tools/delivery-checks/loop.mjs
 require_file tools/delivery-checks/schemas.json
+require_file docs/releases/0.5.8/README.md
+require_file docs/releases/0.5.8/evidence.md
+require_file tools/release_lifecycle.py
+require_file tools/release_finish.py
+require_file tools/test-release-lifecycle.py
+require_file tools/test-connected-update.py
+require_file docs/release-lifecycle.md
+require_file docs/releases/0.5.7/README.md
+require_file docs/releases/0.5.7/evidence.md
+
 require_file docs/releases/0.5.6/README.md
 require_file docs/releases/0.5.6/evidence.md
 require_file docs/releases/0.5.5/README.md
@@ -421,7 +431,7 @@ if grep -Fq "当前已发布版本为 \`$published_version\`" README.md &&
    grep -Fq "\`$version_file\`" README.md &&
    grep -q '0.1.0.*0.2.0.*0.2.1' README.md &&
    grep -q '`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4`、`0.5.5` 已归档' README.md &&
-   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.5"' manifest.json &&
+   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.6"' manifest.json &&
    [ ! -e docs/releases/0.4.0 ] &&
    [ ! -e docs/test-evidence/tic-0.4.0 ] &&
    grep -q 'd8fe814ad633bd06d6ead7815ad8f7d6d3db5324' docs/releases/0.1.0/README.md; then
@@ -1578,7 +1588,7 @@ if [ -n "$python_runner" ]; then
   else
     fail "development chain fixtures failed"
   fi
-  for suite in engineering-baseline design-readiness delivery-loop git-advice workflow-integrity; do
+  for suite in release-lifecycle connected-update engineering-baseline design-readiness delivery-loop git-advice workflow-integrity; do
     if "$python_runner" "tools/test-$suite.py"; then
       pass "$suite regression suite"
     else

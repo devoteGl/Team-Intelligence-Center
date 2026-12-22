@@ -9,6 +9,7 @@ PREVIEW=0
 SKIP_PULL=0
 SKIP_GLOBAL=0
 SKIP_PROJECT=0
+REFRESH_ENTRY=0
 UPDATE_CHANNEL="stable"
 REQUESTED_REF=""
 REMOTE_NAME="origin"
@@ -18,11 +19,11 @@ usage() {
   cat <<'USAGE'
 Usage:
   bash tools/update.sh [--preview] [--channel stable|current] [--ref REF] [--remote NAME]
-                       [--project PATH] [--codex-home PATH] [--no-pull] [--no-global] [--no-project]
+                       [--project PATH] [--codex-home PATH] [--no-pull] [--no-global] [--no-project] [--refresh-entry]
 
 Defaults:
   One-command update for Team-Intelligence-Center users.
-  Updates the rules source, validates it, refreshes Codex global wrappers, and refreshes the current project entrypoint.
+  Updates the rules source, validates it, refreshes Codex global wrappers, and preserves connected project entries.
 
 Options:
   --preview, --dry-run
@@ -38,6 +39,7 @@ Options:
   --no-pull       Do not update the rules source from Git.
   --no-global     Do not refresh Codex global loader and tic-* wrappers.
   --no-project    Do not refresh the business project entrypoint.
+  --refresh-entry Explicitly refresh this project's managed entry (not sibling worktrees).
   --help, -h      Show this help.
 USAGE
 }
@@ -98,6 +100,10 @@ while [ "$#" -gt 0 ]; do
       ;;
     --no-global)
       SKIP_GLOBAL=1
+      shift
+      ;;
+    --refresh-entry)
+      REFRESH_ENTRY=1
       shift
       ;;
     --no-project)
@@ -299,11 +305,16 @@ else
 fi
 
 if [ "$SKIP_PROJECT" -eq 0 ]; then
-  printf '\nRefreshing project entrypoint...\n'
-  if [ "$PREVIEW" -eq 1 ]; then
-    run_or_print bash "$SCRIPT_DIR/install.sh" --preview --rules-dir "$PACKAGE_ROOT" "$PROJECT_ROOT"
+  if [ "$REFRESH_ENTRY" -eq 0 ] && { [ -e "$PROJECT_ROOT/.tic-rules.lock" ] ||
+      [ -e "$PROJECT_ROOT/.tic-rules.local" ] || grep -Fq '<!-- TIC_LIGHT_AUTOMATION_BEGIN -->' "$PROJECT_ROOT/AGENTS.md" 2>/dev/null; }; then
+    printf 'Preserving connected project entry. Verify its selected source before use. Use --refresh-entry for an explicit migration.\n'
   else
-    run_or_print bash "$SCRIPT_DIR/install.sh" --refresh --rules-dir "$PACKAGE_ROOT" "$PROJECT_ROOT"
+    printf '\nRefreshing project entrypoint...\n'
+    if [ "$PREVIEW" -eq 1 ]; then
+      run_or_print bash "$SCRIPT_DIR/install.sh" --preview --rules-dir "$PACKAGE_ROOT" "$PROJECT_ROOT"
+    else
+      run_or_print bash "$SCRIPT_DIR/install.sh" --refresh --rules-dir "$PACKAGE_ROOT" "$PROJECT_ROOT"
+    fi
   fi
 else
   printf '\nProject refresh skipped. Run from a business project or pass --project PATH.\n'

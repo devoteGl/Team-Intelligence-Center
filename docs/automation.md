@@ -1,11 +1,12 @@
-# Team-Intelligence-Center 0.5.6 轻量自动化设计
+# Team-Intelligence-Center 0.5.8 轻量自动化设计
 
 ## 目标
 
 自动化层只负责安装、更新、发现规则源和验证规则包，不把研发方法固化成
 一条强制流水线。
 
-0.5.6 的边界是：
+0.5.8 的[任务登记与发布收尾](release-lifecycle.md)按项目声明启用。
+更新共用规则时保留已接入项目的文件，只有显式迁移才刷新指定入口。职责分工如下。
 
 - `Workflow/core.md` 提供 outcome-driven 的五维独立决策；
 - `Skills/*.md` 提供可独立选择的 Capability；
@@ -112,7 +113,7 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
 
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/update.sh \
-  --ref 0.5.6 \
+  --ref 0.5.8 \
   --project /path/to/project
 ```
 
@@ -122,7 +123,7 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
 2. 更新规则源；
 3. 执行 `tools/validate-pack.sh`；
 4. 刷新 Codex 全局 Loader；
-5. 刷新目标项目入口。
+5. 已接入项目默认保留文件。显式迁移入口使用 `--refresh-entry` 或 `-RefreshEntry`。
 
 `--preview` 只显示计划；`--no-pull`、`--no-global`、`--no-project` 可关闭
 对应步骤。
@@ -266,9 +267,9 @@ promote、reconcile、audit 和 deprecate 由用户明确要求或已确认项�
 
 [`tools/release-check.py`](../tools/release-check.py) 支持 Python 3.9+ 与原生 Git。
 在目标仓库中用规则源里的脚本执行。它会联系指定远端、刷新远端跟踪分支和 Tag，写入
-本次快照及发布 Tag 观测记录。它不会切换工作树、修改本地分支、合并、
-创建发布 Tag、推送、部署或清理分支。获授权的写操作由 Agent 按项目原生 Git、PR 和 CI
-流程执行，每次完成后重新检查。不要用这个脚本替代授权、内容审查或平台审批。
+本次快照及发布 Tag 观测记录。默认仅检查。启用[任务登记与收尾](release-lifecycle.md)后，
+只有新鲜授权与明确的写参数同时存在时才能快进回灌或回收本任务临时对象。
+它不创建 Tag、不发起部署、不切换现有工作树，不能替代内容审查或平台审批。
 
 以下示例使用默认 GitFlow。确保 Python 解释器能实际运行并返回检查器的 JSON。
 空输出、异常或仅进程退出码为零都不代表通过。启动器失效时使用本机可用解释器。
@@ -307,6 +308,8 @@ python3 "$RULES_DIR/tools/release-check.py" check --plan "$RUN_DIR/plan.json" \
 | `tag` | 3 | 合入已核实，检查触发副作用后创建并推送 Tag，已有相同本地 Tag 就复用 |
 | `verify_deployment` | 3 | 已核实远端 Tag。先查在途和已完成任务，必要时才触发部署，读回后传入回执 |
 | `back_merge` | 3 | 部署证据匹配，向最新集成分支回灌，保留新提交，读回后带回执复查 |
+| `closeout_pending` | 3 | 已验收，继续核实关联仓库和冻结资源 |
+| `completed` | 0 | 已核对回灌、移交和明确保留项，按回执续查 |
 | `verified` | 0 | 远端历史与传入回执一致，继续核对有效内容、跨仓同步和本项目收尾要求 |
 | `blocked` | 2 | 暂停受影响的写入，按原因刷新、补验、恢复或处理范围冲突，不能报完成 |
 
@@ -413,3 +416,31 @@ Global-Rules/coding-rules.md §5.1 为准。adapter 工程基线链接已有规�
 刷新只更新可识别的 TIC 生成文件；自定义入口或受管块保留并报告，adapter 和
 memory 原样保留。已有项目相对规则 fallback 不被本机覆盖抹去；新增本机路径
 只放 gitignored 配置。代表项目验证通过后才推广，安装通过不等于业务已验收。
+
+### 按单元选择验证路径
+
+0.5.7 仅在项目采用 `schema_version: 2` 并在单元声明 `evidence_modes` 后增加新的可选路径。
+未声明时仍须 `test_job`。旧版本和没有策略的项目维持既有行为。以下为可独立验证制品的单元示例。
+
+```json
+{
+  "capabilities": ["catalog-read"],
+  "evidence_modes": ["isolated", "test_job"],
+  "test_job": "api-test",
+  "isolated_checks": ["regression"],
+  "candidate_checks": ["startup"]
+}
+```
+
+- 采用原路径时保留上一节中的真实测试部署证据。不要伪造退出码。不同单元可以有不同策略。
+- 隔离验证在批准单的单元记录中声明 `evidence_type=isolated`，要求 `status=passed`、非空的
+  `run`、`mapping`、`probe`、映射提交 `mapped_sha` 和与发布提交一致的 `tested_sha`。
+  单元 `checks` 以检查名称为键。每份原始报告有 `sha256`，摘要记录
+  `base_revision`、`result=passed`、正整数 `tests` 及值为整数零的 `exit_code`、`errors`、
+  `failures` 和 `skipped`。必需检查一项也不能缺，额外检查失败同样阻断。共享依赖仍需单独核实。
+- `report_sha256` 是数组 `[scope, unit_name, record]` 的规范 JSON 摘要，编码与批准单相同。
+  scope 取批准单的 environment、provider、tag、tag_object、source_commit、tool_sha256、
+  config_revision、previous_revision。record 为去除 report_sha256 的单元记录。
+- 运行回执的对应单元附带 `candidate_verification`，其 artifact、source_commit 和 report_sha256
+  须绑定本次运行制品、发布提交和冻结的报告。checks 须逐项覆盖 candidate_checks 并记录 passed。
+  实际环境的能力探针、配置、回滚、Git 终点校验继续执行。工具不代签，不能凭摘要证明报告来源。
