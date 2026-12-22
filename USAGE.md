@@ -1,7 +1,7 @@
 # Team-Intelligence-Center 使用指南
 
 本指南面向规则包维护者和接入业务项目的团队。当前工作区采用
-“人决定重要取舍、AI 连续执行、证据驱动修复与交付”的模型；当前已发布版本为 0.5.8。
+“人决定重要取舍、AI 连续执行、证据驱动修复与交付”的模型；当前已发布版本为 0.5.9。
 新增机制见 [自动检查与修复](Workflow/quality-loop.md)，选型见
 [工具与 Skill](Design/delivery-tooling.md)。可选可执行验收接合器见
 [delivery-checks](tools/delivery-checks/README.md)，安装 TIC 不自动安装其 Node 依赖。
@@ -229,11 +229,11 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
   --project /path/to/project
 ```
 
-固定到已发布的 0.5.8：
+固定到已发布的 0.5.9：
 
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/update.sh \
-  --ref 0.5.8 \
+  --ref 0.5.9 \
   --project /path/to/project
 ```
 
@@ -400,7 +400,8 @@ TIC 不默认执行 Git 写操作。用户明确要求具体 Git 结果时：
 在选基线和关键操作前分别刷新，默认用[发布检查器](docs/automation.md#发布检查器)验证。
 只授权推送分支或 Tag 时，核对自动触发的副作用，禁止扩大为未授权部署。
 
-工作区 0.5.8 按[任务登记与收尾指南](docs/release-lifecycle.md)管理分支和工作树。沿用 0.5.7 的[自主推进](Workflow/quality-loop.md#连续推进与恢复)。
+0.5.9 增加[普通合并收尾](docs/release-lifecycle.md#普通合并收尾)，使用 close-merge 复验已合入的任务。
+工作区 0.5.9 按[任务登记与收尾指南](docs/release-lifecycle.md)管理分支和工作树。沿用 0.5.7 的[自主推进](Workflow/quality-loop.md#连续推进与恢复)。
 任务开始就列出关键依赖、风险与验收依据，执行已就绪的步骤，修复后按受影响范围复验。
 使用旧版发布策略时原检查保持不变。需要隔离验证的项目按[证据契约](docs/automation.md#按单元选择验证路径)显式启用并测试自己的执行器。
 

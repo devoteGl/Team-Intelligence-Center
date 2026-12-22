@@ -1,11 +1,11 @@
-# Team-Intelligence-Center 0.5.8 轻量自动化设计
+# Team-Intelligence-Center 0.5.9 轻量自动化设计
 
 ## 目标
 
 自动化层只负责安装、更新、发现规则源和验证规则包，不把研发方法固化成
 一条强制流水线。
 
-0.5.8 的[任务登记与发布收尾](release-lifecycle.md)按项目声明启用。
+0.5.9 的[任务登记与发布收尾](release-lifecycle.md)按项目声明启用。
 更新共用规则时保留已接入项目的文件，只有显式迁移才刷新指定入口。职责分工如下。
 
 - `Workflow/core.md` 提供 outcome-driven 的五维独立决策；
@@ -113,7 +113,7 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
 
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/update.sh \
-  --ref 0.5.8 \
+  --ref 0.5.9 \
   --project /path/to/project
 ```
 

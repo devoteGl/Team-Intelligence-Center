@@ -4,8 +4,18 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { evaluate, fileDigest } from './gate.mjs';
 import { runDelivery } from './loop.mjs';
+import { chromium } from '@playwright/test';
 
 const here = dirname(fileURLToPath(import.meta.url));
+// If the runner itself cannot start, none of the negative controls are product evidence.
+try {
+  const browser = await chromium.launch({ headless:true, executablePath: process.env.TIC_CHROMIUM_PATH || undefined });
+  await browser.close();
+} catch {
+  console.error('Chromium preflight failed. Check TIC_CHROMIUM_PATH or the Playwright browser installation.');
+  process.exit(2);
+}
+
 const parent = resolve(process.argv[2] || join(here, '../../.tic/local/delivery-replays'));
 await mkdir(parent, { recursive: true });
 const root = await mkdtemp(join(parent, 'run-'));
