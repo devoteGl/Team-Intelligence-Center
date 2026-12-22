@@ -2,6 +2,9 @@
 
 from contextlib import ExitStack
 import json
+import os
+import stat
+import subprocess
 from pathlib import Path
 import time
 
@@ -139,9 +142,48 @@ def live(repo):
     ensure(str(roots(root)[1]) == repo["common"], "repository identity changed")
     endpoint, heads = remote_heads(root, repo["remote"])
     ensure(endpoint == repo["endpoint"], "repository endpoint changed")
+    missing = []
+    for name in repo["baseline"]:
+        branch(root, name)
+        if (
+            name in heads
+            and git(root, "cat-file", "-e", oid(heads[name]) + "^{commit}", allow=(0, 1, 128)) is None
+        ):
+            missing.append("refs/heads/" + name)
+    if missing:
+        # Download just the missing public tips. Do not update the operator's
+        # branch, tracking refs, tags, submodules, worktree or FETCH_HEAD.
+        git(
+            root,
+            "fetch",
+            "--no-prune",
+            "--no-tags",
+            "--no-write-fetch-head",
+            "--no-recurse-submodules",
+            "--refmap=",
+            repo["remote"],
+            *missing,
+        )
+        endpoint, after = remote_heads(root, repo["remote"])
+        ensure(
+            endpoint == repo["endpoint"] and all(after.get(k) == heads.get(k) for k in repo["baseline"]),
+            "target changed during evidence refresh",
+        )
+        heads = after
     for name, tip in repo["baseline"].items():
         ensure(contains(root, heads.get(name), tip), "mainline history missing or rewritten: " + name)
     return root, heads
+
+
+def attempt_write(repo, *args):
+    """Write once. The caller must always inspect the resulting state, even on success."""
+    try:
+        git(repo, *args)
+    except (registry.GitFailure, subprocess.TimeoutExpired, OSError):
+        # A timeout can mean the response was lost after the update.
+        # Never replay a write based on transport state alone.
+        return False
+    return True
 
 
 def reconcile(repo, candidate, backfill=False):
@@ -152,7 +194,7 @@ def reconcile(repo, candidate, backfill=False):
     before = heads[integration]
     if not contains(root, before, commit) and backfill and contains(root, commit, before):
         # Only a normal fast-forward. Never force, reset, or update a local checkout.
-        git(
+        attempt_write(
             root,
             "push",
             "--no-follow-tags",
@@ -162,6 +204,7 @@ def reconcile(repo, candidate, backfill=False):
         )
         _, heads = live(repo)
         ensure(contains(root, heads[integration], before), "concurrent integration lost")
+        ensure(contains(root, heads[stable], commit), "stable branch moved during backfill")
     return dict(
         target=heads[stable],
         integration=heads[integration],
@@ -176,7 +219,75 @@ def local_tip(root, name):
     return git(root, "rev-parse", "--quiet", "--verify", ref, allow=(0, 1))
 
 
-def worktree_reason(path, row, entries):
+def link_pins(records):
+    """Both ls-tree and ls-files --stage delimit the unquoted path with a tab."""
+    result = {}
+    for line in filter(None, records.split("\0")):
+        header, name = line.split("\t", 1)
+        mode, second, third = header.split()
+        if mode == "160000":
+            ensure(name not in result and (second == "commit" or third == "0"), "unmerged gitlink")
+            result[name] = oid(third if second == "commit" else second)
+    return result
+
+
+def submodule_reason(path, gitdir, accepted):
+    """Permit only untouched, unpopulated gitlinks in this linked checkout.
+
+    Never recurse into, initialize, deinitialize, or modify a submodule. The main
+    checkout can have a completely different set of initialized submodules.
+    """
+    if os.path.lexists(gitdir / "modules"):
+        return "submodule_admin_data"
+    try:
+        index = link_pins(git(path, "ls-files", "--stage", "-z"))
+        config = path / ".gitmodules"
+        if not index and not os.path.lexists(config):
+            return None
+        if not index or not accepted or config.is_symlink() or not config.is_file():
+            return "submodule_unverified"
+        if git(path, "rev-parse", "HEAD:.gitmodules") != git(
+            path, "rev-parse", oid(accepted) + ":.gitmodules"
+        ):
+            return "submodule_mapping_mismatch"
+        for revision in ("HEAD", oid(accepted)):
+            if link_pins(git(path, "ls-tree", "-rz", revision)) != index:
+                return "submodule_pin_changed"
+        # Read the tracked config as data, without loading any submodule URLs.
+        entries = git(
+            path,
+            "config",
+            "--no-includes",
+            "-z",
+            "--blob=HEAD:.gitmodules",
+            "--get-regexp",
+            r"^submodule\..+\.path$",
+        )
+        paths = [s.split("\n", 1)[1] for s in entries.split("\0") if s]
+        if len(paths) != len(index) or set(paths) != set(index):
+            return "submodule_mapping_mismatch"
+        for name in index:
+            parts = name.split("/")
+            if any(p in ("", ".", "..") for p in parts) or "\\" in name or Path(name).anchor:
+                return "submodule_unverified"
+            slot = path
+            for part in parts:
+                slot = slot / part
+                try:
+                    mode = slot.lstat().st_mode
+                except FileNotFoundError:
+                    return "submodule_slot_missing"
+                if not stat.S_ISDIR(mode) or slot.is_symlink() or slot.resolve() != slot:
+                    return "submodule_unsafe_path"
+            else:
+                if any(slot.iterdir()):
+                    return "submodule_populated"
+    except registry.FAILURES:
+        return "submodule_unverified"
+    return None
+
+
+def worktree_reason(path, row, entries, accepted=None):
     if not path or (not path.exists() and not path.is_symlink()):
         return None
     if not row["identity"] or path.is_symlink() or identity(path) != row["identity"]:
@@ -187,6 +298,16 @@ def worktree_reason(path, row, entries):
     if tree == entries[0] or Path.cwd().is_relative_to(path) or "locked" in tree or "prunable" in tree:
         return "protected_worktree"
     gitdir = Path(git(path, "rev-parse", "--absolute-git-dir"))
+    if (
+        not (path / ".git").is_file()
+        or (path / ".git").is_symlink()
+        or gitdir.parent != roots(path)[1] / "worktrees"
+    ):
+        return "worktree_identity_changed"
+    if git(path, "rev-parse", "HEAD") != row["tip"] or git(
+        path, "symbolic-ref", "-q", "HEAD", allow=(0, 1)
+    ) != tree.get("branch"):
+        return "detached_or_reassigned"
     if any(
         (gitdir / name).exists()
         for name in (
@@ -206,10 +327,9 @@ def worktree_reason(path, row, entries):
         line.startswith("S ") or line[:1].islower() for line in git(path, "ls-files", "-v", "-z").split("\0")
     ):
         return "hidden_index_entries"
-    if (path / ".gitmodules").exists() or any(
-        x.startswith("160000 ") for x in git(path, "ls-files", "-s", "-z").split("\0")
-    ):
-        return "submodule_checkout"
+    submodule = submodule_reason(path, gitdir, accepted)
+    if submodule:
+        return submodule
     changes = git(
         path,
         "status",
@@ -274,13 +394,20 @@ def examine(repo, row, commit):
         return "local_remote_diverged"
     if held and (len(held) != 1 or held[0]["worktree"] != row["worktree"] or not exists):
         return "occupied"
-    reason = worktree_reason(path, row, entries)
+    if exists and (path.is_symlink() or path.resolve() != path or roots(path)[1] != Path(repo["common"])):
+        return "worktree_identity_changed"
+    reason = worktree_reason(path, row, entries, commit)
     if reason:
         return reason
     owners = [load(p) for p in store(root).glob("task-*.json")]
     active = [r for r in owners if not r.get("closed") and r["branch"] == name]
     if not row["id"] or len(active) != 1 or active[0]["id"] != row["id"]:
         return "ownership_unconfirmed"
+    if any(
+        not other.get("closed") and not other.get("ready") and row["id"] in other.get("related", [])
+        for other in owners
+    ):
+        return "active_dependency"
     current = active[0]
     if not current["ready"] or any(
         row[k] != current[k] for k in ("worktree", "identity", "tip", "related", "base")
@@ -299,12 +426,14 @@ def remove(repo, row, commit, verify):
         if reason != "eligible":
             return reason
         if step == "tree" and row["worktree"] and Path(row["worktree"]).exists():
-            git(root, "worktree", "remove", "--", row["worktree"])
+            attempt_write(root, "worktree", "remove", "--", row["worktree"])
+            if os.path.lexists(row["worktree"]) or any(t["worktree"] == row["worktree"] for t in trees(root)):
+                return "worktree_removal_unconfirmed"
         if step == "remote" and row["remote_tip"]:
             _, heads = live(repo)
             if heads.get(name):
                 ensure(heads[name] == row["remote_tip"], "remote tip changed")
-                git(
+                attempt_write(
                     root,
                     "push",
                     "--no-follow-tags",
@@ -313,10 +442,17 @@ def remove(repo, row, commit, verify):
                     repo["remote"],
                     ":" + ref,
                 )
-                ensure(name not in live(repo)[1], "remote deletion not confirmed")
+                remaining = live(repo)[1].get(name)
+                if remaining:
+                    return "tip_changed" if remaining != row["remote_tip"] else "remote_removal_unconfirmed"
         if step == "local" and local_tip(root, name):
+            if name in live(repo)[1]:
+                return "remote_reappeared"
             ensure(not any(t.get("branch") == ref for t in trees(root)), "worktree occupied")
-            git(root, "update-ref", "--no-deref", "-d", ref, oid(row["tip"]))
+            attempt_write(root, "update-ref", "--no-deref", "-d", ref, oid(row["tip"]))
+            remaining = local_tip(root, name)
+            if remaining:
+                return "tip_changed" if remaining != row["tip"] else "local_removal_unconfirmed"
     return examine(repo, row, commit)
 
 
@@ -398,6 +534,16 @@ def finish(plan, candidate, tag_object, record, args):
                 check_clearance(args.clearance, key, "backfill")
                 verify_tag(plan, candidate, tag_object)
                 result["repositories"][name] = reconcile(repo, candidate, True)
+
+    def confirm():
+        verify_tag(plan, candidate, tag_object)
+        ensure(all(reconcile(r, candidate)["included"] for r in repos.values()), "mainline changed")
+
+    return settle_resources(repos, candidate, result, retained, args.apply, verify, confirm)
+
+
+def settle_resources(repos, candidate, result, retained, apply, verify, confirm):
+    """Shared ownership, readback and cleanup for releases and non-deploying PRs."""
     integrated = all(v["included"] for v in result["repositories"].values())
     for name, repo in repos.items():
         commit = repo["commit"] or candidate
@@ -405,7 +551,7 @@ def finish(plan, candidate, tag_object, record, args):
             status = examine(repo, row, commit)
             if status != "absent" and (name, row["branch"]) in retained:
                 status = "retained"
-            if integrated and status == "eligible" and args.apply:
+            if integrated and status == "eligible" and apply:
                 status = remove(repo, row, commit, verify)
             result["resources"].append(
                 dict(
@@ -416,14 +562,13 @@ def finish(plan, candidate, tag_object, record, args):
                     reason=status,
                 )
             )
-            if status == "absent" and integrated and row["id"] and args.apply:
+            if status == "absent" and integrated and row["id"] and apply:
                 path = task_path(repo["path"], row["id"])
                 item = load(path)
                 if item["tip"] == row["tip"] and item["ready"]:
                     save(path, dict(item, closed=True))
     if integrated and all(r["reason"] in ("absent", "retained") for r in result["resources"]):
-        verify_tag(plan, candidate, tag_object)
-        ensure(all(reconcile(r, candidate)["included"] for r in repos.values()), "mainline changed")
+        confirm()
         for name, repo in repos.items():
             for row in repo["resources"]:
                 if (name, row["branch"]) not in retained:
@@ -456,7 +601,9 @@ def revisit(repo):
         except registry.FAILURES:
             view["next"] = "reconcile_evidence"
         items.append(view)
-    return items
+    from merge_closeout import pending_merges
+
+    return items + pending_merges(repo)
 
 
 def initialize(plan, args):
@@ -519,7 +666,9 @@ def observe(plan, now, args, step):
             receipt_path=str(args.receipt.resolve()),
             approval_path=str(args.approval.resolve()) if args.approval else None,
         )
-        # Preserve existing retention and recovery context if an operation is interrupted.
+        # Persist the exact recovery inputs before any write. A failed push or
+        # interrupted lock must not leave a misleading terminal success.
+        record["stage"] = "closeout_pending"
         save(dest, record)
         report = finish(plan, args.candidate, now["tag"], record, args)
         record.update(report)

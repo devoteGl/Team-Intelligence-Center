@@ -86,7 +86,10 @@ export async function runPlan({ tasks, record, started = [] }) {
   const pending = new Map();
   if (!Array.isArray(started)) throw new TypeError('prior task IDs required');
   const dispatched = new Set(started);
-  tasks = tasks.map(t => ({ ...t, contract: structuredClone(t.contract), requires: structuredClone(t.requires ?? []) }));
+  tasks = tasks.map(t => ({
+    ...t, contract: structuredClone(t.contract), requires: structuredClone(t.requires ?? []),
+    history: structuredClone(t.history ?? []),
+  }));
   for (const task of tasks) {
     preflight({ ...task, record });
     if (task.execute != null && typeof task.execute !== 'function') throw new TypeError('invalid executor');
@@ -106,20 +109,74 @@ export async function runPlan({ tasks, record, started = [] }) {
     try { return typeof task.readback === 'function' && await task.readback() === 'confirmed'; }
     catch { return false; }
   }
+  const generations = new Map(), verifiedAgainst = new Map();
   async function current(id) {
     const task = byId.get(id), row = outcomes.get(id);
     if (row?.next_action !== 'deliver') return false;
-    for (const dep of task.requires ?? []) if (!await current(dep)) return false;
+    if (task.requires.some(dep => generations.get(dep) !== verifiedAgainst.get(id).get(dep))) return false;
     try {
       const expected = { ...task.contract.protected_inputs, ...row.inputs, ...row.artifacts };
       const inputs = await snapshotInputs(task.root, Object.keys(expected));
       return Object.entries(expected).every(([path, hash]) => inputs[path] === hash);
     } catch { return false; }
   }
+
+  async function check(id) {
+    const task = byId.get(id);
+    const basis = new Map(task.requires.map(dep => [dep, generations.get(dep)]));
+    let recordingFailed = false;
+    try {
+      const result = await runDelivery({ ...task, record: async attempt => {
+        const snapshot = structuredClone(attempt);
+        try { await record({ id, state:'checked', attempt }); }
+        catch (error) { recordingFailed = true; throw error; }
+        task.history.push(snapshot);
+      } });
+      outcomes.set(id, result);
+      generations.set(id, task.history.length);
+      verifiedAgainst.set(id, basis);
+    } catch (error) {
+      if (recordingFailed) throw error;
+      outcomes.set(id, { next_action: 'reconcile' });
+      await record({ id, state:'reconcile' });
+    }
+  }
+
+  // Recheck passed tasks inside the original budget. A repair may invalidate
+  // an earlier task; a new generation invalidates consumers even if its files
+  // happen to have the same bytes. Never repeat execute during this loop.
+  async function settle(ids) {
+    let changed;
+    do {
+      changed = false;
+      for (const id of ids) {
+        if (outcomes.get(id)?.next_action !== 'deliver') continue;
+        const task = byId.get(id);
+        const blocked = task.requires.filter(dep => outcomes.get(dep)?.next_action !== 'deliver');
+        if (blocked.length) {
+          outcomes.set(id, { next_action:'dependency', blocked });
+          await record({ id, state:'dependency', blocked });
+        } else if (!await current(id)) {
+          if (task.history.length >= task.contract.repair_policy.max_attempts) {
+            outcomes.set(id, { next_action:'stop-and-report' });
+            await record({ id, state:'stop-and-report', reason:'budget' });
+            continue;
+          }
+          await record({ id, state:'reverify' });
+          await check(id);
+          changed = true;
+        }
+      }
+    } while (changed);
+  }
+
+  const ancestors = new Map();
   for (const id of order) {
     const task = byId.get(id);
-    const blocked = [];
-    for (const dep of task.requires ?? []) if (!await current(dep)) blocked.push(dep);
+    const deps = new Set(task.requires.flatMap(dep => [...ancestors.get(dep), dep]));
+    ancestors.set(id, deps);
+    await settle(deps);
+    const blocked = task.requires.filter(dep => outcomes.get(dep)?.next_action !== 'deliver');
     const event = async (state, details = {}) => record({ id, state, ...details });
     let next;
     if (blocked.length) next = 'dependency';
@@ -137,8 +194,10 @@ export async function runPlan({ tasks, record, started = [] }) {
         if (!intact) next = 'reverify';
         else {
           await event('started', { contract_sha256: digest(task.contract) });
+          let uncertain = false;
           try { await task.execute(); }
-          catch { if (!await confirmed(task)) next = 'reconcile'; }
+          catch { uncertain = true; }
+          if ((uncertain || task.readback) && !await confirmed(task)) next = 'reconcile';
         }
       }
     }
@@ -147,25 +206,9 @@ export async function runPlan({ tasks, record, started = [] }) {
       await event(next, { blocked });
       continue;
     }
-    let recordingFailed = false;
-    try {
-      const result = await runDelivery({ ...task, record: async attempt => {
-        try { await event('checked', { attempt }); }
-        catch (error) { recordingFailed = true; throw error; }
-      } });
-      outcomes.set(id, result);
-    } catch (error) {
-      if (recordingFailed) throw error;
-      outcomes.set(id, { next_action: 'reconcile' });
-      await event('reconcile');
-    }
+    await check(id);
   }
-  for (const id of order) {
-    if (outcomes.get(id).next_action === 'deliver' && !await current(id)) {
-      outcomes.set(id, { next_action: 'reverify' });
-      await record({ id, state: 'reverify' });
-    }
-  }
+  await settle(order);
   const steps = Object.fromEntries([...outcomes].map(([id, value]) => [id, value.next_action]));
   return { order, steps, complete: order.every(id => steps[id] === 'deliver') };
 }
