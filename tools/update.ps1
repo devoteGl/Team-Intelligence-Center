@@ -3,6 +3,7 @@ param(
     [switch]$NoPull,
     [switch]$NoGlobal,
     [switch]$NoProject,
+    [switch]$RefreshEntry,
     [switch]$Help,
     [string]$ProjectRoot = (Get-Location).Path,
     [string]$CodexHome = "",
@@ -18,12 +19,12 @@ function Write-Usage {
     @"
 Usage:
   powershell -ExecutionPolicy Bypass -File tools\update.ps1 [-Preview] [-Channel stable|current] [-TargetRef REF] [-Remote NAME]
-    [-ProjectRoot PATH] [-CodexHome PATH] [-NoPull] [-NoGlobal] [-NoProject]
+    [-ProjectRoot PATH] [-CodexHome PATH] [-NoPull] [-NoGlobal] [-NoProject] [-RefreshEntry]
 
 Defaults:
   One-command update for Team-Intelligence-Center users.
   Selects the latest stable SemVer tag, validates the rules source, refreshes Codex global wrappers,
-  and refreshes the current project entrypoint.
+  and preserves connected project entries unless -RefreshEntry is specified.
 "@
 }
 
@@ -225,6 +226,7 @@ if ($Preview) {
     Invoke-OrPrint @("bash", (Join-Path $ScriptDir "validate-pack.sh"))
 } elseif (Get-Command bash -ErrorAction SilentlyContinue) {
     bash (Join-Path $ScriptDir "validate-pack.sh")
+    if ($LASTEXITCODE -ne 0) { throw "Rule package validation failed" }
 } else {
     Write-Warning "bash not found; skipping validate-pack.sh."
 }
@@ -232,16 +234,8 @@ if ($Preview) {
 if (-not $NoGlobal) {
     Write-Host ""
     Write-Host "Refreshing Codex global loader..."
-    $globalArgs = @()
-    if ($Preview) {
-        $globalArgs += "-DryRun"
-    } else {
-        $globalArgs += "-Yes"
-    }
-    if (-not [string]::IsNullOrWhiteSpace($CodexHome)) {
-        $globalArgs += @("-CodexHome", $CodexHome)
-    }
-    $globalArgs += @("-RulesDir", $PackageRoot)
+    $globalArgs = @{ RulesDir = $PackageRoot; DryRun = $Preview; Yes = (-not $Preview) }
+    if ($CodexHome) { $globalArgs.CodexHome = $CodexHome }
     & (Join-Path $ScriptDir "install-codex-global.ps1") @globalArgs
 } else {
     Write-Host ""
@@ -250,14 +244,19 @@ if (-not $NoGlobal) {
 
 if (-not $NoProject) {
     Write-Host ""
-    Write-Host "Refreshing project entrypoint..."
-    $installArgs = @("-RulesDir", $PackageRoot, "-ProjectRoot", $ProjectRoot)
-    if ($Preview) {
-        $installArgs = @("-Preview") + $installArgs
+    $entry = Join-Path $ProjectRoot "AGENTS.md"
+    $connected = (Test-Path -LiteralPath (Join-Path $ProjectRoot ".tic-rules.lock")) -or
+        (Test-Path -LiteralPath (Join-Path $ProjectRoot ".tic-rules.local")) -or
+        ((Test-Path -LiteralPath $entry -PathType Leaf) -and
+         (Select-String -LiteralPath $entry -SimpleMatch "<!-- TIC_LIGHT_AUTOMATION_BEGIN -->" -Quiet))
+    if ($connected -and -not $RefreshEntry) {
+        Write-Host "Preserving connected project entry. Verify its selected source before use. Use -RefreshEntry for an explicit migration."
     } else {
-        $installArgs = @("-Refresh") + $installArgs
+        Write-Host "Refreshing project entrypoint..."
+        $installArgs = @{ RulesDir = $PackageRoot; ProjectRoot = $ProjectRoot
+                          Preview = $Preview; Refresh = (-not $Preview) }
+        & (Join-Path $ScriptDir "install.ps1") @installArgs
     }
-    & (Join-Path $ScriptDir "install.ps1") @installArgs
 } else {
     Write-Host ""
     Write-Host "Project refresh skipped. Run from a business project or pass -ProjectRoot PATH."

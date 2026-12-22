@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check a tagged GitFlow release against live refs and project deployment receipts.
 
-Never merge, push, create a tag, run deployment commands or switch the worktree.
+Read-only by default apart from tracking refs and private records. Only explicit
+lifecycle flags with fresh clearance can fast-forward or remove owned resources.
 Exit 0 for a new snapshot or verified check, 3 for the next step, 2 if blocked.
 """
 import argparse
@@ -12,6 +13,10 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_lifecycle as lifecycle
+import release_finish
 
 SCOPES = ("full", "hotfix", "selected")
 
@@ -113,18 +118,62 @@ def runtime_policy(plan):
     if not path.exists() and not path.is_symlink():
         return None
     document = read_json(path)
-    require(document.get("schema_version") == 1, "unsupported release policy")
+    version = document.get("schema_version")
+    require(type(version) is int and version in (1, 2), "unsupported release policy")
     policy = document["environments"].get(plan["environment"])
     require(isinstance(policy, dict) and policy.get("provider"), "undeclared delivery environment")
     require(policy.get("tagged_release", True) is True, "use the project test runner for this environment")
     for name in plan["units"]:
         unit = policy["units"].get(name)
-        require(isinstance(unit, dict) and isinstance(unit.get("test_job"), str) and unit["test_job"].strip(),
-                f"{name}: declare the test job")
+        require(isinstance(unit, dict), f"{name}: missing unit policy")
+        modes = unit.get("evidence_modes", ["test_job"])
+        require(isinstance(modes, list) and modes and len(set(modes)) == len(modes)
+                and set(modes) <= {"isolated", "test_job"}, f"{name}: invalid evidence modes")
+        if version == 1:
+            require(modes == ["test_job"], "alternative evidence requires policy schema 2")
+        if "test_job" in modes:
+            require(isinstance(unit.get("test_job"), str) and unit["test_job"].strip(),
+                    f"{name}: declare the test job")
+        if "isolated" in modes:
+            for field in ("isolated_checks", "candidate_checks"):
+                checks = unit.get(field)
+                require(isinstance(checks, list) and checks and len(set(checks)) == len(checks)
+                        and all(isinstance(v, str) and v.strip() for v in checks),
+                        f"{name}: missing or invalid {field}")
         caps = unit.get("capabilities")
         require(isinstance(caps, list) and caps and all(isinstance(c, str) and c.strip() for c in caps),
                 f"{name}: declare required capabilities")
     return policy
+
+
+def isolated_digest(approval, name, test):
+    # Bind the reviewed summary to the release. Trust comes from the project's
+    # authenticated publisher and runner, never from a self-reported hash alone.
+    scope = {k: approval[k] for k in ("environment", "provider", "tag", "tag_object", "source_commit",
+                                      "tool_sha256", "config_revision", "previous_revision")}
+    evidence = {k: v for k, v in test.items() if k != "report_sha256"}
+    data = json.dumps([scope, name, evidence], sort_keys=True, separators=(",", ":")).encode()
+    return hashlib.sha256(data).hexdigest()
+
+
+def check_isolated(rule, approval, name, test):
+    require(test.get("status") == "passed" and test.get("tested_sha") == approval["source_commit"]
+            and valid_sha(test.get("mapped_sha")), f"{name}: wrong isolated source")
+    require(not {"job", "runtime_sha", "deploy_exit"}.intersection(test),
+            f"{name}: conflicting deployment and isolated evidence")
+    checks = test.get("checks")
+    require(isinstance(checks, dict) and set(rule["isolated_checks"]) <= set(checks),
+            f"{name}: missing isolated check")
+    for key, result in checks.items():
+        require(key.strip() and isinstance(result, dict) and result.get("result") == "passed"
+                and result.get("base_revision") == approval["source_commit"]
+                and type(result.get("tests")) is int and result["tests"] > 0
+                and all(type(result.get(k)) is int and result[k] == 0
+                        for k in ("failures", "errors", "skipped", "exit_code"))
+                and re.fullmatch("[0-9a-f]{64}", result.get("sha256", "")),
+                f"{name}: incomplete or failed check {key}")
+    require(test.get("report_sha256") == isolated_digest(approval, name, test),
+            f"{name}: isolated evidence does not match this release")
 
 
 def check_approval(plan, candidate, tag_object, approval):
@@ -140,12 +189,19 @@ def check_approval(plan, candidate, tag_object, approval):
     for name in plan["units"]:
         test = approval["units"][name]
         rule = profile["units"][name]
-        require(test.get("job") == rule["test_job"] and test.get("status") == "passed" and
-                type(test.get("deploy_exit")) is int and test["deploy_exit"] == 0,
-                f"{name}: test deployment not verified")
-        require(valid_sha(test.get("mapped_sha")) and
-                test["mapped_sha"] == test.get("tested_sha") == test.get("runtime_sha"),
-                f"{name}: test/production mapping mismatch")
+        mode = test.get("evidence_type", "test_job")
+        require(mode in rule.get("evidence_modes", ["test_job"]), f"{name}: evidence route not allowed")
+        if mode == "isolated":
+            check_isolated(rule, approval, name, test)
+        else:
+            if "isolated" in rule.get("evidence_modes", []):
+                require(not {"checks", "report_sha256"}.intersection(test), f"{name}: mixed evidence")
+            require(test.get("job") == rule["test_job"] and test.get("status") == "passed" and
+                    type(test.get("deploy_exit")) is int and test["deploy_exit"] == 0,
+                    f"{name}: test deployment not verified")
+            require(valid_sha(test.get("mapped_sha")) and
+                    test["mapped_sha"] == test.get("tested_sha") == test.get("runtime_sha"),
+                    f"{name}: test/production mapping mismatch")
         if rule.get("require_core_sha"):
             require(valid_sha(test.get("core_sha")) and test["core_sha"] == test.get("tested_core_sha"),
                     f"{name}: shared dependency mismatch")
@@ -161,6 +217,15 @@ def check_runtime(plan, approval, receipt):
     for name, unit in receipt["units"].items():
         require(unit.get("running_config_revision") == approval["config_revision"],
                 f"{name}: runtime configuration differs")
+        approved = approval["units"][name]
+        if approved.get("evidence_type") == "isolated":
+            proof = unit.get("candidate_verification", {})
+            require(proof.get("artifact") == unit["artifact"]
+                    and proof.get("source_commit") == approval["source_commit"]
+                    and proof.get("report_sha256") == approved["report_sha256"]
+                    and all(proof.get("checks", {}).get(k) == "passed"
+                            for k in plan["runtime_policy"]["units"][name]["candidate_checks"]),
+                    f"{name}: candidate artifact not verified")
         capabilities = unit.get("capabilities", {})
         for cap in plan["runtime_policy"]["units"][name]["capabilities"]:
             require(capabilities.get(cap) == "passed", f"{name}: required capability not verified: {cap}")
@@ -233,18 +298,22 @@ def next_step(plan, now, args):
             return "merge"
         return "tag"
 
-    approval = None
+    approval = args.bound_approval = None
     if plan.get("runtime_policy"):
         require(args.approval, "runtime policy requires --approval before deployment")
-        approval = read_json(args.approval)
+        approval = args.bound_approval = read_json(args.approval)
         check_approval(plan, candidate, now["tag"], approval)
     if not args.receipt:
         require(now["target"] == candidate, "stable advanced; check active deployment before proceeding")
         return "verify_deployment"
-    receipt = read_json(args.receipt)
+    receipt = args.bound_receipt = read_json(args.receipt)
     check_deployment(plan, candidate, receipt)
     if approval:
-        check_runtime(plan, approval, receipt)
+        try:
+            check_runtime(plan, approval, receipt)
+        except (Blocked, KeyError, TypeError, AttributeError):
+            args.deployment_seen = True
+            raise
     return "verified" if contains(now["integration"], candidate) else "back_merge"
 
 
@@ -262,7 +331,15 @@ def main():
                        help="full includes the frozen integration tip; hotfix/selected use a scoped source")
     check.add_argument("--candidate", required=True)
     check.add_argument("--receipt", type=Path)
-    check.add_argument("--approval", type=Path, help="reviewed per-environment test and runtime manifest")
+    check.add_argument("--approval", type=Path, help="reviewed evidence and runtime manifest for this environment")
+    start.add_argument("--task",action="append",default=[],help="registered source or auxiliary task ID")
+    start.add_argument("--peers",type=Path,help="frozen related repositories and their task IDs")
+    start.add_argument("--lifecycle",action="store_true",help="track ownership and completion")
+    check.add_argument("--preflight",type=Path,help="native evidence before merge and tag")
+    check.add_argument("--apply",action="store_true",help="remove eligible owned temporary refs and worktrees")
+    check.add_argument("--backfill",action="store_true",help="allow verified fast-forward back-merges only")
+    check.add_argument("--retain",type=Path,help="explicit exceptions with owner, reason, authority and review trigger")
+    check.add_argument("--clearance",type=Path,help="fresh external checks and scope-specific authorization")
     args = parser.parse_args()
     result = {}
     try:
@@ -276,6 +353,14 @@ def main():
             require(plan["endpoint"] and plan["refs"]["tag"] is None, "invalid release snapshot")
         validate_plan(plan)
         profile = runtime_policy(plan)
+        spec = lifecycle.policy(".")
+        if args.command=="check":
+            require(not spec or "lifecycle" in plan, "project requires a lifecycle snapshot")
+            require(not lifecycle.report_path(".",plan).exists() or "lifecycle" in plan,
+                    "registered lifecycle cannot be omitted")
+            require(not (args.apply or args.backfill or args.retain) or (plan.get("lifecycle") and args.receipt),
+                    "write requires lifecycle and deployment evidence")
+            require(not args.preflight or "lifecycle" in plan, "preflight needs lifecycle")
         if args.command == "start":
             if profile:
                 plan["runtime_policy"] = profile
@@ -287,16 +372,33 @@ def main():
         if args.command == "start":
             require(refs["source"], "publish the authorized source branch before freezing scope")
             require(not refs["tag"], "remote tag already published; resume the original release")
+            lifecycle.verify_checkout(".",refs["source"],spec)
             plan["refs"] = refs
-            save_once(args.plan, plan)
+            if spec or args.lifecycle or args.task or args.peers or lifecycle.store(".").exists():
+                result["backlog"]=release_finish.revisit(".")
+                plan["lifecycle"]=lifecycle.freeze(plan,read_json(args.peers) if args.peers else {},args.task,spec)
+                release_finish.initialize(plan,args)
+            else:
+                save_once(args.plan, plan)
             state = "snapshot"
         else:
+            require(valid_sha(args.candidate),"expected the full tested commit SHA")
+            lifecycle.verify_checkout(".",args.candidate,spec)
             state = next_step(plan, refs, args)
             result["candidate"] = args.candidate
+            if "lifecycle" in plan:
+                if state in ("verified","back_merge"):
+                    result["delivery"]="deployed"
+                state,report=release_finish.observe(plan,refs,args,state)
+                if report:
+                    result["delivery"]="verified"
+                result.update(report)
         print(json.dumps(dict(result, state=state)))
-        return 0 if state in ("snapshot", "verified") else 3
+        return 0 if state in ("snapshot", "verified", "completed") else 3
     except (Blocked, OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, subprocess.TimeoutExpired) as exc:
-        reason = str(exc) if isinstance(exc, Blocked) else type(exc).__name__
+        if getattr(args,"deployment_seen",False):
+            result["delivery"]="deployed"
+        reason = str(exc) if isinstance(exc, (Blocked,ValueError)) and not isinstance(exc,json.JSONDecodeError) else type(exc).__name__
         print(json.dumps(dict(result, state="blocked", reason=reason)))
         return 2
 

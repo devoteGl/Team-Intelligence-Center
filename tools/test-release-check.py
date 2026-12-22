@@ -138,6 +138,77 @@ class ReleaseTests(unittest.TestCase):
         p.unlink()
         self.check('blocked')
 
+    def test_alternative_is_explicit_and_old_project_cannot_downgrade(self):
+        path = self.profile()
+        doc = json.loads(path.read_bytes())
+        api = doc['environments']['prod']['units']['api']
+        api.update(evidence_modes=['isolated'], isolated_checks=['unit'], candidate_checks=['probe'])
+        path.write_text(json.dumps(doc))
+        self.start('blocked')
+        doc['schema_version'] = 2
+        for modes in ([], ['skip'], ['isolated','isolated']):
+            path.write_text(json.dumps(doc).replace('["isolated"]',json.dumps(modes)))
+            self.start('blocked')
+        api['isolated_checks'] = []
+        path.write_text(json.dumps(doc))
+        self.start('blocked')
+
+    def test_isolated_and_legacy_units_require_independent_runtime_proof(self):
+        import hashlib
+        def hash_value(value):
+            return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        path = self.profile()
+        doc = json.loads(path.read_bytes())
+        doc['schema_version'] = 2
+        doc['environments']['prod']['units']['api'] = dict(
+            capabilities=['search'], evidence_modes=['isolated'], isolated_checks=['unit'],
+            candidate_checks=['probe'], require_core_sha=True)
+        path.write_text(json.dumps(doc))
+        self.start()
+        self.publish()
+        self.git('push','-q','company','HEAD:integration')
+        self.deploy()
+        auth = dict(environment='prod',provider='server',tag=self.tag,source_commit=self.source,
+                    tag_object=self.git('rev-parse', self.tag), tool_sha256='a'*64,
+                    config_revision='b'*64, previous_revision='c'*64)
+        result = dict(result='passed',base_revision=self.source,exit_code=0,tests=1,failures=0,
+                      skipped=0,errors=0,sha256='f'*64)
+        unit = dict(status='passed',evidence_type='isolated',run='build-1',probe='fixture',
+                    mapping='sync-1',core_sha=self.first,tested_core_sha=self.first,
+                    tested_sha=self.source,mapped_sha=self.first,checks=dict(unit=result))
+        unit['report_sha256'] = hash_value([auth,'api',unit])
+        web = dict(status='passed',job='test-web',run='ci/1',probe='web',mapping='mapped',
+                   tested_sha=self.first,mapped_sha=self.first,runtime_sha=self.first,deploy_exit=0)
+        approval = dict(auth,units={'api':unit,'web':web})
+        output = self.base/'approval.json'
+        args = ['--candidate', self.source, '--approval',str(output)]
+        for data in (dict(unit,checks={}),dict(unit,status='failed'),dict(unit,job='fake'),
+                     dict(unit,tested_sha=self.first),dict(unit,report_sha256='1'*64),
+                     dict(unit,checks=dict(unit=dict(result,skipped=1))),
+                     dict(unit,checks=dict(unit=dict(result,exit_code=False))),
+                     dict(unit,tested_core_sha=self.source)):
+            if data['report_sha256'] == unit['report_sha256']:
+                del data['report_sha256']
+                data['report_sha256'] = hash_value([auth,'api',data])
+            output.write_text(json.dumps(dict(auth,units={'api':data,'web':web})))
+            self.run_check('check','blocked',*args)
+        output.write_text(json.dumps(approval))
+        self.run_check('check','verify_deployment',*args)
+        receipt = json.loads(self.receipt.read_text())
+        receipt.update(auth,approval_sha256=hash_value(approval))
+        for key,cap in [('api','search'),('web','page')]:
+            receipt['units'][key].update(running_config_revision=auth['config_revision'],capabilities={cap:'passed'})
+        proof = dict(source_commit=self.source,report_sha256=unit['report_sha256'],
+                     artifact='image-api',checks={'probe':'passed'})
+        for bad in ({},dict(proof,artifact='image-other'),dict(proof,checks={'probe':'failed'}),
+                    dict(proof,source_commit=self.first),dict(proof,report_sha256='0'*64)):
+            receipt['units']['api']['candidate_verification'] = bad
+            self.receipt.write_text(json.dumps(receipt))
+            self.run_check('check','blocked',*args,'--receipt',str(self.receipt))
+        receipt['units']['api']['candidate_verification'] = proof
+        self.receipt.write_text(json.dumps(receipt))
+        self.run_check('check','verified',*args,'--receipt',str(self.receipt))
+
     def test_full_cycle_resume_and_concurrent_back_merge(self):
         self.start()
         self.check("merge")

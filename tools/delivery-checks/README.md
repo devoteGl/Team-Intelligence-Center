@@ -101,3 +101,11 @@ H1—H3 重建三种已知缺陷；S1—S3 是相邻验证反例；C1—C2 是�
 输入指纹、Playwright 报告和判定。最后更改受测源文件，确认旧结果要求复验。
 这项测试没有让模型现场编写业务补丁。[验证记录](../../docs/releases/0.5.5/evidence.md)
 区分了模拟修复和业务环境验证。
+
+## 多目标续接
+
+可选的 `runPlan({ tasks, record, started })` 使用现有 runDelivery 契约。任务以 contract.id 标识，
+requires 列出前置任务。宿主提供可信 execute、verify、必要的修复回调与逐步持久化的 record。
+执行前校验依赖和授权。只有宿主确认 authorized 为 true 的任务才可调用 execute，报告没有授权能力。
+读回未决写入时传入 started 中的任务 ID 以及 readback 回调。只有外部结果得到 confirmed 才继续校验。
+执行异常时在本轮先读回，不重发未决写入。独立项继续，输入或证据文件变化导致相关任务重新验证。宿主保留预算、历史记录和外部操作标识。

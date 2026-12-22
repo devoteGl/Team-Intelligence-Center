@@ -1,10 +1,10 @@
 {
   "package": "Team_Intelligence_Center",
-  "version": "0.5.6",
-  "package_id": "Team_Intelligence_Center_0.5.6",
+  "version": "0.5.8",
+  "package_id": "Team_Intelligence_Center_0.5.8",
   "type": "lightweight_rules_automation",
   "release_status": "public_preview",
-  "published_version": "0.5.6",
+  "published_version": "0.5.8",
   "license": "Apache-2.0",
   "purpose": "Install a small, tool-neutral collaboration entrypoint and independently selectable capabilities into software projects.",
   "automation_policy": {
@@ -94,7 +94,7 @@
     "no_vendor_assets": true,
     "no_codex_only_constraint": true,
     "release_archive_root": "docs/releases",
-    "previous_version_archive": "docs/releases/0.5.5",
+    "previous_version_archive": "docs/releases/0.5.6",
     "development_chain_policy": "workflow_core_1.4; outcome_candidate_evidence_repair_loop; reuse_requirements_design_and_tests; PRD_SDD_TDD_are_methods_not_artifact_gates",
     "tdd_policy": "workflow_core_2.3.2; independent_expectations; observed_behavioral_red_before_green; scoped_refactor; reuse_confirmed_test_boundaries; disclose_exceptions_and_backfill",
     "artifact_layout_policy": "Workflow/artifacts.md; preserve_existing_roots; product_change_run_release_ownership; one_SDD_and_task_source_per_change",
@@ -105,7 +105,9 @@
     "decision_dimensions_role": "optional_compatibility_views_not_mandatory_task_forms",
     "autonomous_quality_loop": "Workflow/quality-loop.md; human_material_decisions; AI_execution_and_repair; evidence_bound_to_final_inputs; bounded_retry_and_environment_recovery",
     "delivery_evidence_tool": "tools/delivery-checks; independent contract and native evidence, bounded repair and revalidation; no implicit permissions",
-    "runtime_delivery_policy": "opt-in ai-harness/release-policy.json by environment; test mapping, pinned tool and configuration, rollback baseline, runtime capabilities"
+    "autonomous_planning": "plan from the requested outcome, run ready tasks, repair and reverify, reconcile uncertain writes, resume from recorded evidence",
+    "release_lifecycle": "register task ownership; require declared pre-tag checks, verify each repository, reconcile retained resources on resume",
+    "runtime_delivery_policy": "project evidence modes by environment and unit; retain legacy test jobs by default, attest isolated checks and actual candidate probes when declared"
   },
   "skill_lifecycle": {
     "canonical": [
@@ -216,6 +218,10 @@
     "tools/install-codex-global.sh",
     "tools/resolve-rules.sh",
     "tools/release-check.py",
+    "tools/release_lifecycle.py",
+    "tools/release_finish.py",
+    "tools/test-release-lifecycle.py",
+    "tools/test-connected-update.py",
     "tools/test-release-check.py",
     "tools/test-rule-discovery.py",
     "tools/validate-pack.sh",
