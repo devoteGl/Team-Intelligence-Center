@@ -6,6 +6,20 @@
 
 > 当前已发布版本为 `0.5.6`。见[版本记录](docs/releases/0.5.6/README.md)。
 
+> 当前工作区版本为 `0.5.8`，处于隔离验收阶段。可复用的稳定版本仍按已发布 Tag 选择。
+
+## 0.5.8 任务登记与发布收尾
+
+- [发布操作指南](docs/release-lifecycle.md)覆盖任务登记、发布前检查、跨仓回灌、资源回收和保留项续查。
+- 已接入的项目默认保留工作树中的入口与适配。需要升级入口时只指定该项目。
+- [工作区验证记录](docs/releases/0.5.8/evidence.md)说明验证范围及运行边界。
+
+## 0.5.7 自主交付与项目验收策略
+
+- [自主规划](Workflow/core.md#21-planning_depth)从用户结果倒推执行顺序。可恢复问题自动诊断、修复、复验，独立项继续推进。
+- [发布证据](docs/automation.md#按单元选择验证路径)由项目明确选择。旧项目继续按原约定核验，允许隔离验证的项目仍需证明候选制品与实际运行一致。
+- [工作区验证边界](docs/releases/0.5.7/evidence.md)区分工具回放和真实运行。
+
 ## 0.5.6 的主要修订
 
 - 项目可以按环境分别声明测试和生产入口。独立核对测试构建与生产候选的版本映射。
@@ -38,7 +52,7 @@ Skills 按事实选择，工具可以替换，额外产物须有明确消费者�
 ## 验收与修复
 
 - [按问题选择下一步](Workflow/quality-loop.md)与[工具选型](Design/delivery-tooling.md)
-- [可执行检查与复验](tools/delivery-checks/README.md)与[本次验证](docs/releases/0.5.6/evidence.md)
+- [可执行检查与复验](tools/delivery-checks/README.md)与[本次验证](docs/releases/0.5.8/evidence.md)
 
 ## 可选检查视角
 
@@ -148,7 +162,7 @@ Loader 与 `tic-*` wrapper 共用[只读定位脚本](tools/resolve-rules.sh)。
 到 0.5.0，不保留虚构的发布记录。
 
 当前版本证据见
-[`docs/releases/0.5.5`](docs/releases/0.5.5) 和
+[`docs/releases/0.5.6`](docs/releases/0.5.6) 和
 [研发链路验证](docs/test-evidence/prd-sdd-tdd-delivery-chain/README.md)。
 
 ## 验证
