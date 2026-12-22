@@ -196,14 +196,14 @@ test('recovery uses readback and never replays a timed-out external action', asy
   assert.equal(writes, 1);
 });
 
-test('a later change invalidates completed evidence and dependent results', async t => {
+test('a failed automatic recheck without a repair handler blocks dependent results', async t => {
   const a = await fixture(t), b = await fixture(t);
   b.contract.id = 'consumer';
   await writeFile(a.input,'all rows');
   await writeFile(b.input,'all rows');
   const task = { ...b, authorized:true, requires:['export'], execute: () => writeFile(a.input,'stale') };
   const outcome = await runPlan({tasks:[a,task], record:()=>{}});
-  assert.deepEqual(outcome.steps,{export:'reverify', consumer:'reverify'});
+  assert.deepEqual(outcome.steps,{export:'repair', consumer:'dependency'});
   await assert.rejects(runPlan({tasks:[{ ...a, requires:['absent'] }],record:()=>{}}),/dependency/);
 });
 
@@ -230,7 +230,8 @@ test('preflight rejects a bad later runner before writes, artifacts must stay in
   await writeFile(b.input, 'all rows');
   const erase = () => rm(join(a.root, 'actual-1'));
   const result = await runPlan({tasks:[a,{...b,authorized:true,execute:erase}],record:()=>{}});
-  assert.deepEqual(result.steps, {export:'reverify',later:'deliver'});
+  assert.deepEqual(result.steps, {export:'deliver',later:'deliver'});
+  assert.equal(await readFile(join(a.root,'actual-2'),'utf8'),'true');
 });
 
 test('lost response is reconciled immediately and the next task proceeds without another prompt', async t => {
@@ -248,4 +249,51 @@ test('lost response is reconciled immediately and the next task proceeds without
     ['export','started'],['export','checked'],['acceptance','started'],['acceptance','checked']]);
   const pending = await runPlan({tasks:[a],started:['export'],record:()=>{}});
   assert.equal(pending.steps.export, 'reconcile');
+});
+
+test('late drift repairs the producer and revalidates its consumer without repeating either write', async t => {
+  const producer = await fixture(t), consumer = await fixture(t);
+  consumer.contract.id = 'consumer';
+  const writes = [], events = [];
+  const tasks = [
+    { ...producer, authorized:true, execute:async () => {
+      writes.push('producer');
+      await writeFile(producer.input, 'all rows');
+    }, actions:{ repair:()=>writeFile(producer.input, 'all rows') } },
+    { ...consumer, requires:['export'], authorized:true, execute:async () => {
+      writes.push('consumer');
+      await writeFile(consumer.input,'all rows');
+      await writeFile(producer.input,'partial');
+    } },
+  ];
+  const result = await runPlan({ tasks, record:e=>events.push(e) });
+  assert.equal(result.complete,true);
+  assert.deepEqual(writes,['producer','consumer']);
+  assert.deepEqual(events.filter(e=>e.state==='reverify').map(e=>e.id),['export','consumer']);
+  assert.deepEqual(events.filter(e=>e.id==='export' && e.attempt).map(e=>e.attempt.next_action),
+    ['deliver','repair','deliver']);
+  assert.equal(await readFile(join(consumer.root,'actual-2'),'utf8'),'true');
+});
+
+test('repeated evidence drift stops at the original budget and is recorded', async t => {
+  const f = await fixture(t);
+  await writeFile(f.input,'all rows');
+  const events = [];
+  const result = await runPlan({tasks:[f],record:async e=>{
+    events.push(e);
+    if (e.state==='checked') await rm(join(f.root,'actual-'+e.attempt.attempt));
+  }});
+  assert.equal(result.complete,false);
+  assert.equal(events.filter(e=>e.state==='checked').length,f.contract.repair_policy.max_attempts);
+  assert.equal(events.at(-1).state,'stop-and-report');
+});
+
+test('a returned transport call cannot overrule its own negative readback', async t => {
+  const f = await fixture(t);
+  await writeFile(f.input,'all rows');
+  const events=[];
+  const result=await runPlan({tasks:[{...f,authorized:true,execute:()=>{},readback:()=> 'pending'}],
+    record:e=>events.push(e)});
+  assert.equal(result.steps.export,'reconcile');
+  assert.deepEqual(events.map(e=>e.state),['started','reconcile']);
 });

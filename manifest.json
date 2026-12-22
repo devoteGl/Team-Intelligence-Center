@@ -220,6 +220,8 @@
     "tools/release-check.py",
     "tools/release_lifecycle.py",
     "tools/release_finish.py",
+    "tools/merge_closeout.py",
+    "tools/test-worktree-closeout.py",
     "tools/test-release-lifecycle.py",
     "tools/test-connected-update.py",
     "tools/test-release-check.py",

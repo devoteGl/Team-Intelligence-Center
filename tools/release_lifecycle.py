@@ -28,6 +28,10 @@ def digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+class GitFailure(ValueError):
+    """A command failed. A write may already have reached Git."""
+
+
 def git(repo, *args, allow=(0,)):
     env = dict(
         os.environ,
@@ -48,7 +52,8 @@ def git(repo, *args, allow=(0,)):
         encoding="utf8",
         errors="surrogateescape",
     )
-    ensure(p.returncode in allow, "git " + args[0] + " failed, verify repository state")
+    if p.returncode not in allow:
+        raise GitFailure("git " + args[0] + " failed, verify repository state")
     return p.stdout.rstrip("\n") if p.returncode == 0 else None
 
 
@@ -385,7 +390,8 @@ def pending(repo):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("action", choices=["register", "ready", "pending", "resume"])
+    cli.add_argument("action", choices=["register", "ready", "pending", "resume", "close-merge"])
+    cli.add_argument("--manifest", type=Path, help="private manifest for already merged tasks")
     cli.add_argument("--id")
     cli.add_argument("--tag")
     cli.add_argument("--environment")
@@ -401,6 +407,27 @@ def main():
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from release_finish import revisit
 
+        if a.action == "close-merge":
+            from merge_closeout import close_merge
+
+            ensure(
+                a.manifest
+                and not (
+                    a.tag
+                    or a.environment
+                    or a.backfill
+                    or a.retain
+                    or a.related
+                    or a.branch
+                    or a.base
+                    or a.id
+                ),
+                "close-merge requires only --manifest and optional --apply --clearance",
+            )
+            result = close_merge(a.manifest, a.apply, a.clearance)
+            print(json.dumps(result, ensure_ascii=False))
+            return 0 if result["stage"] == "completed" else 3
+        ensure(not a.manifest, "--manifest requires close-merge")
         if a.action == "resume":
             ensure(a.tag and a.environment, "resume requires tag and environment")
             record = load(report_path(".", vars(a)))

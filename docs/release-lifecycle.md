@@ -70,3 +70,54 @@ python3 "$RULES_DIR/tools/release_lifecycle.py" resume --tag "$TAG" --environmen
 明确决定保留时，另传 `--retain FILE`。文件包含同一 scope 和 retain 数组，各项必须含 repository
 （原仓用 primary）、branch、owner、reason、review（复查条件）、authority（授权依据）。
 保留不豁免回灌或业务验收。重启任务时仍列出已保留资源，解除保留须提供更新决定及当前授权。
+
+## 子模块工作树
+
+登记信息同时保留分支 tip 和工作树目录身份。检查仅针对登记的临时工作树，
+主工作树已初始化同一子模块不影响这个判断。回收必须同时满足以下条件。
+
+- 任务已移交，其他未移交任务没有引用它。目录与登记一致，工作树不在使用中、没有锁和未完成的 Git 操作。
+- 索引、HEAD 和验收提交的全部 gitlink 路径与 SHA 一致，.gitmodules 为已跟踪的普通文件，
+  映射完整且与验收版本一致。不存在隐藏的索引改动、冲突、暂存、未跟踪或忽略文件。
+- 本工作树没有独立的子模块管理目录，子模块路径各级均为普通目录，最后一级是空占位目录。
+  子模块实际检出、空目录被本地删除、符号链接、隐藏文件或任何无法核实的状态都保留。
+
+不执行子模块初始化、反初始化或强制删除。使用 Git 普通 worktree remove。收到错误或超时后
+立即重新核对工作树、远端和本地引用。已完成的步骤不重放。未确认删除时保留后续引用，
+重新核对故障、使用条件和授权后续跑。发现新提交时只获取缺失的主线对象并再次读回，
+不更新用户的工作区、本地分支、跟踪引用、Tag 或 FETCH_HEAD。
+
+## 普通合并收尾
+
+适用于已经合入的普通任务，不执行合并、打 Tag、发布、回灌或跨仓推送新提交。
+release 和 hotfix 分支以及尚有发布登记占用的资源，仍走正式发布流程。普通任务先登记、结束占用、
+以 ready 固定已推送提交，并由执行者核查平台 PR、合并方式、原目标提交和独立验收证据。
+只处理清单明列的任务及其登记的辅助任务。不能用此路径代替发布收尾。
+
+在 primary 对应的持久工作树执行。私有 manifest 与原生证据文件均放在待回收目录之外。
+manifest 的 id 是本次合并组的唯一标识。repositories 用 primary 指定协调仓，其他仓库各设唯一键。
+每项必须包含下列字段。
+
+| 字段 | 依据 |
+|---|---|
+| path、remote、target | 该仓持久主工作树绝对路径、已核实的远端名和实际集成分支 |
+| task、source | 已登记的任务 ID 及其完整提交 SHA |
+| base、merged、tested_tree | 合入前目标 SHA、实际合入提交 SHA 和通过验收的 Git 树 SHA |
+| required、evidence | 非空必验项名称数组和独立验收记录的绝对路径 |
+
+验收记录为 JSON 对象，包含 result 为 passed、相同的 tested_tree 和 checks 对象。
+每个必验项必须由可信执行器提供 passed，任何失败或缺项都会阻断。树摘要用
+`git rev-parse "<实际合入提交>^{tree}"` 核对，不能把未测试的树登记为通过。
+本机检查器验证一致性，不替代平台审核或测试执行者。新目标覆盖已交付文件时重新验收，
+不只依赖 Git 祖先关系。不同目标仓的未通过证据阻止整个清理，独立的占用按资源保留。
+
+```sh
+python3 "$RULES_DIR/tools/release_lifecycle.py" close-merge --manifest "$RUN_DIR/merge.json"
+python3 "$RULES_DIR/tools/release_lifecycle.py" close-merge --manifest "$RUN_DIR/merge.json" \
+  --apply --clearance "$RUN_DIR/clearance.json"
+```
+
+第一步冻结范围并返回 scope。第二步复用上节的 cleanup 授权和新鲜外部证据。
+合并组记录保存在 primary 的 Git 共用目录。pending 可查看待办。中断后用相同的 manifest 重查，
+按需更新外部占用证据再继续。退出码 0 表示 completed，3 表示尚有待办，2 表示证据、权限或环境阻塞。
+禁止为了恢复而修改已冻结清单、伪造测试结果或重放已完成任务。已关闭后同名分支重新出现时不会自动删除。

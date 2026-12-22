@@ -88,6 +88,8 @@ require_file docs/releases/0.5.8/README.md
 require_file docs/releases/0.5.8/evidence.md
 require_file tools/release_lifecycle.py
 require_file tools/release_finish.py
+require_file tools/merge_closeout.py
+require_file tools/test-worktree-closeout.py
 require_file tools/test-release-lifecycle.py
 require_file tools/test-connected-update.py
 require_file docs/release-lifecycle.md
@@ -1588,7 +1590,7 @@ if [ -n "$python_runner" ]; then
   else
     fail "development chain fixtures failed"
   fi
-  for suite in release-lifecycle connected-update engineering-baseline design-readiness delivery-loop git-advice workflow-integrity; do
+  for suite in release-lifecycle worktree-closeout connected-update engineering-baseline design-readiness delivery-loop git-advice workflow-integrity; do
     if "$python_runner" "tools/test-$suite.py"; then
       pass "$suite regression suite"
     else
