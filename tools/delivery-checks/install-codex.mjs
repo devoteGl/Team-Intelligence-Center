@@ -76,6 +76,7 @@ async function main() {
   if (!values.remove) {
     if (Number(process.versions.node.split('.')[0]) < 20) throw Error('TIC requires Node.js 20 or later');
     readFileSync(script);
+    await import('./goals.mjs');
     try { await import('./gate.mjs'); }
     catch { throw Error('Cannot load gate.mjs. Run npm ci --ignore-scripts --prefix ' + quote(fileURLToPath(new URL('.', import.meta.url)))); }
   }
