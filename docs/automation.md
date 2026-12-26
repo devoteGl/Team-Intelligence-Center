@@ -1,9 +1,8 @@
-# Team-Intelligence-Center 0.5.10 轻量自动化设计
+# Team-Intelligence-Center 0.5.11 轻量自动化设计
 
 ## 目标
 
-自动化层只负责安装、更新、发现规则源和验证规则包，不把研发方法固化成
-一条强制流水线。
+自动化层负责安装、更新、发现规则源和验证规则包。Codex 可按需启用任务验收和目标续接。
 
 0.5.9 的[任务登记与发布收尾](release-lifecycle.md)按项目声明启用。
 更新共用规则时保留已接入项目的文件，只有显式迁移才刷新指定入口。职责分工如下。
@@ -92,8 +91,9 @@ bash /path/to/Team-Intelligence-Center/tools/install-codex-global.sh \
   --rules-dir /path/to/Team-Intelligence-Center
 ```
 
-全局安装只写轻量 Loader 和 `tic-*` wrapper。它按项目优先顺序解析规则源，
-不复制完整 Skills，不替代项目 `AGENTS.md`。
+全局安装默认只写轻量 Loader 和 `tic-*` wrapper，按项目优先顺序解析规则源。
+启用回合验收后，Codex 可跨回合保留未完成目标。中间检查用于判断当前进度，最终交付仍需
+核对用户要求的结果。切换方法或从暂停状态恢复时，沿用有效授权和剩余预算。
 
 ## 更新模型
 
@@ -116,7 +116,7 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
 
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/update.sh \
-  --ref 0.5.10 \
+  --ref 0.5.11 \
   --project /path/to/project
 ```
 

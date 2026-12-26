@@ -7,10 +7,12 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSy
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { startGoal, recordStep, decideGoal } from './goals.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const script = fileURLToPath(import.meta.url);
 const maxContinuations = 2;
+const maxGoalContinuations = 8;
 const storage = join(tmpdir(), 'tic-codex-' + (process.getuid?.() ?? 'user'));
 const cache = id => join(storage, id);
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -88,29 +90,98 @@ function stateDir(id) {
 
 // Other Stop hooks may continue the same turn. Retain the last verdict until
 // the next prompt in this session, without deleting active concurrent runs.
-function begin(id, session, root) {
+function begin(id, session, root, prompt = '') {
   if (!existsSync(storage)) mkdirSync(storage, { mode: 0o700 });
   checkPrivate(storage);
   const latest = join(storage, hash(session) + '.last');
+  const key = hash(JSON.stringify([session, root]));
+  const ledger = join(storage, key + '.goal');
+  let pending = regular(ledger) ? read(ledger) : null;
   if (regular(latest)) {
     const prior = read(latest);
     if (prior !== id && /^[a-f0-9]{64}$/.test(prior) && existsSync(cache(prior))) {
       const dir = stateDir(prior);
-      if (regular(join(dir, 'verdict.json'))) rmSync(dir, { recursive: true });
+      const stamp = join(dir, 'verdict.json');
+      if (regular(stamp)) {
+        if (pending?.id === prior && read(stamp).action === 'deliver') {
+          rmSync(ledger);
+          pending = null;
+        }
+        rmSync(dir, { recursive: true });
+      }
     }
   }
   const dir = cache(id);
   if (!existsSync(dir)) mkdirSync(dir, { mode: 0o700 });
   stateDir(id);
   const start = join(dir, 'start.json');
-  if (!regular(start)) save(start, { root, baseline: fingerprint(root) });
+  if (!regular(start)) {
+    const cancel = /^\s*(?:取消|停止|终止|放弃|撤销|不用做了|不要继续|cancel\b|stop\b)/iu.test(prompt);
+    const advisory = /^(?:请)?(?:只(?:读|分析|汇报|解释|看|回答)|仅(?:看|分析|汇报)|先别|暂停|不要执行|不要改|status only)/i.test(prompt.trim());
+    const resume = !cancel && !advisory && /^\s*(?:请)?(?:继续|接着做|接着跑|continue\b|resume\b)/iu.test(prompt);
+    const requested = !cancel && !advisory && (/自主推进|自主执行|直到完成|验收通过后|end.to.end/i.test(prompt) ||
+      /^(?:开始|继续)(?:推进|执行|跑|处理|完成)/.test(prompt.trim()));
+    save(start, { root, baseline: fingerprint(root), key, sessionKey: hash(session), requested, cancel, advisory });
+    if (pending && resume) save(ledger, { ...pending, id });
+  }
   save(latest, id);
+  return Boolean(pending);
 }
 
-function command(id) {
+function command(id, operation = 'verify') {
   const win = process.platform === 'win32';
   const quote = path => "'" + path.replaceAll("'", win ? "''" : "'\\''") + "'";
-  return (win ? '& ' : '') + quote(process.execPath) + ' ' + quote(script) + ' verify ' + id;
+  return (win ? '& ' : '') + quote(process.execPath) + ' ' + quote(script) + ' ' + operation + ' ' + id;
+}
+
+function goalFile(start) {
+  if (!/^[a-f0-9]{64}$/.test(start.key)) throw Error('Invalid goal key');
+  return join(storage, start.key + '.goal');
+}
+
+function activeGoal(start, id) {
+  if (!start.key) return;
+  const path = goalFile(start);
+  const record = regular(path) && read(path);
+  return record?.id === id ? record.goal : undefined;
+}
+
+function goalCommand([id, action]) {
+  const dir = stateDir(id);
+  const start = read(join(dir, 'start.json'));
+  if (project(process.cwd()) !== start.root) throw Error('Wrong project for goal');
+  const path = goalFile(start);
+  if (action === 'status') return console.log(JSON.stringify(regular(path) ? read(path).goal : null));
+  const input = ['start', 'step'].includes(action) ? JSON.parse(readFileSync(0, 'utf8')) : null;
+  // Read stdin before serializing checkpoint writes from parallel workers.
+  const lock = path + '.lock';
+  mkdirSync(lock, { mode: 0o700 });
+  try {
+    if (read(join(storage, start.sessionKey + '.last')) !== id) throw Error('Superseded turn');
+    updateGoal(path, id, action, input, start);
+  } finally {
+    rmSync(lock, { recursive: true });
+  }
+}
+
+function updateGoal(path, id, action, input, start) {
+  const prior = regular(path) ? read(path) : null;
+  let goal;
+  if (action === 'start') {
+    if (prior) throw Error('Existing goal: inspect status and resume it, or cancel it on an explicit scope change');
+    goal = startGoal(input);
+  } else if (action === 'resume' && prior) {
+    goal = prior.goal;
+  } else if (action === 'step' && prior?.id === id) {
+    goal = recordStep(prior.goal, input);
+  } else if (action === 'cancel' && start.cancel && prior && prior.id !== id) {
+    rmSync(path);
+    return;
+  } else {
+    throw Error('Usage: goal RUN_ID start|step|status|resume|cancel');
+  }
+  save(path, { id, goal });
+  console.log(JSON.stringify({ revision: goal.revision, next: goal.next, pause: goal.pause, budget: goal.budget }));
 }
 
 function verify([id, ...args]) {
@@ -119,7 +190,9 @@ function verify([id, ...args]) {
     throw Error('Usage: verify RUN_ID [CHECK_NAME] -- PROGRAM [ARGS...]');
   }
   const dir = stateDir(id);
-  const { root } = read(join(dir, 'start.json'));
+  const start = read(join(dir, 'start.json'));
+  const { root } = start;
+  const goal = activeGoal(start, id);
   if (project(process.cwd()) !== root) throw Error('Run the check in the original TIC project');
   const file = join(dir, 'check-' + label + '.json');
   const identity = hash(JSON.stringify([realpathSync(process.cwd()), args]));
@@ -130,16 +203,21 @@ function verify([id, ...args]) {
   if (['true', 'echo', 'printf', 'sleep', ':'].includes(basename(args[0]))) {
     throw Error('TIC: a native check is required');
   }
-  const entry = { before: fingerprint(root), command: identity, exit: null };
+  const entry = { before: fingerprint(root), command: identity, exit: null, revision: goal?.revision };
   save(file, entry);
   const output = join(dir, 'output');
   mkdirSync(output, { recursive: true, mode: 0o700 });
   checkPrivate(output);
+  const metrics = join(output, randomUUID() + '.json');
   const result = spawnSync(args[0], args.slice(1), {
-    stdio: 'inherit', shell: false, env: { ...process.env, TIC_EVIDENCE_DIR: output },
+    stdio: 'inherit', shell: false, env: { ...process.env, TIC_EVIDENCE_DIR: output, TIC_METRICS_FILE: metrics },
   });
   entry.exit = result.status;
   entry.after = fingerprint(root);
+  if (goal && Object.hasOwn(goal.targets, label) && regular(metrics)) {
+    const data = read(metrics);
+    entry.metrics = Object.fromEntries(Object.keys(goal.targets[label]).map(key => [key, data[key]]));
+  }
   save(file, entry);
   if (result.error) {
     console.error('TIC: check could not start', result.error.code);
@@ -149,10 +227,10 @@ function verify([id, ...args]) {
   process.exitCode = entry.exit ?? 1;
 }
 
-async function checkReceipts(dir, id, current) {
+async function checkReceipts(dir, id, current, goal) {
   const { evaluate, digest, fileDigest } = await import('./gate.mjs');
   const files = readdirSync(dir).filter(name => /^check-[A-Za-z0-9_-]+\.json$/.test(name)).sort();
-  if (!files.length) return 'missing';
+  if (!files.length) return goal ? decideGoal(goal, {}) : { action: 'missing' };
   save(join(dir, 'workspace.json'), { current });
   const contract = {
     version: 1, id, outcome: 'Native checks on this turn’s workspace',
@@ -161,18 +239,22 @@ async function checkReceipts(dir, id, current) {
     decisions: [], repair_policy: { max_attempts: maxContinuations + 1, no_progress_limit: 2 },
   };
   const checks = [];
+  const receipts = Object.create(null);
   for (const file of files) {
     const path = join(dir, file);
-    if (!regular(path)) return 'reverify';
+    if (!regular(path)) return { action: 'reverify' };
     const raw = readFileSync(path);
     const receipt = JSON.parse(raw);
-    if (receipt.before !== current || receipt.after !== current) return 'reverify';
+    if (receipt.before !== current || receipt.after !== current) return { action: 'reverify' };
+    receipts[file.slice(6, -5)] = receipt;
     checks.push({ id: file, result: receipt.exit === 0 ? 'passed' : 'failed', source: 'program',
       covers: [file], evidence_level: 'fixture', details: 'exit ' + receipt.exit,
       artifacts: [{ path: file, sha256: hash(raw) }] });
   }
   const report = { version: 1, checks, contract_sha256: digest(contract), inputs: { 'workspace.json': digest({ current }) } };
-  return (await evaluate({ root: dir, contract, report })).next_action;
+  const verdict = await evaluate({ root: dir, contract, report });
+  if (verdict.next_action !== 'deliver' || !goal) return { action: verdict.next_action };
+  return decideGoal(goal, receipts);
 }
 
 async function hook(event) {
@@ -184,37 +266,74 @@ async function hook(event) {
   if (name === 'UserPromptSubmit') {
     const root = project(cwd);
     if (!root) return {};
-    begin(id, session, root);
+    const pending = begin(id, session, root, event.prompt);
     return { hookSpecificOutput: { hookEventName: name, additionalContext:
       'TIC 验收已启用。本轮改动文件后，在项目内用以下前缀运行与结果直接相关的原生检查：' +
       command(id) + ' [检查名] -- 程序 参数。单项省略检查名，多项用不同英文名，修复后原样重跑各检查。' +
-      '先核对命令，临时报告用子进程的 TIC_EVIDENCE_DIR 或已忽略的目录。只读无需执行。沿用现有授权，不能用空操作代替检查。' } };
+      '临时报告用 TIC_EVIDENCE_DIR。多阶段、实验或自主推进任务先用 ' + command(id, 'goal') +
+      ' start 从标准输入读取 JSON {outcome,scope,checks:[最终检查名]}。有预算加 budget:{unit,limit,spent}，金额用整数最小单位。' +
+      '量化验收可加 targets:{检查名:{指标名:{min:下限,max:上限}}}，检查程序把实测数值对象写到 TIC_METRICS_FILE。' +
+      '阶段结果不达标用 step 记 {method,finding,spent,routes:[{name,cost,allowed}]} 并执行可行路线，最后用 verify 运行已登记的终验。' +
+      (pending ? '有未结目标，先用 status 读取。属于同任务时 resume，结合最新授权复核。明确取消时用 cancel。' : '') +
+      '普通单步任务用 verify 即可，只读问答无需登记。详见同目录 README.md。' } };
   }
   if (!existsSync(dir)) return {};
   stateDir(id);
-  const { root, baseline } = read(start);
+  const initial = read(start);
+  const { root, baseline } = initial;
+  const goal = activeGoal(initial, id);
   const stamp = join(dir, 'verdict.json');
   const previous = regular(stamp) ? read(stamp) : { continuations: 0 };
   const current = fingerprint(root);
   const checked = readdirSync(dir).some(file => file.startsWith('check-'));
-  const action = current === baseline && !checked ? 'unchanged' : await checkReceipts(dir, id, current);
+  const unchanged = current === baseline && !checked;
+  let result;
+  if (goal?.pause && goal.pause.kind !== 'exhausted') result = decideGoal(goal, {});
+  else if (!goal && unchanged) result = { action: 'unchanged' };
+  else result = await checkReceipts(dir, id, current, goal);
+  const proposedHandoff = /下一步.{0,10}(?:建议|改为|应该|优先)|我的建议是|是否继续|shall I continue/i.test(event.last_assistant_message ?? '');
+  if (!goal && !initial.cancel && !initial.advisory &&
+      (initial.requested || (proposedHandoff && !unchanged))) {
+    result = { action: 'register' };
+  }
+  const { action } = result;
+  const progress = hash(JSON.stringify([current, action, result.missing, result.missed, goal?.history.at(-1)?.finding]));
+  const repeats = previous.progress === progress ? previous.repeats + 1 : 0;
+  const record = { ...result, progress, repeats, continuations: previous.continuations };
   if (action === 'deliver' || action === 'unchanged') {
-    save(stamp, { action, continuations: previous.continuations });
+    save(stamp, record);
     return {};
   }
-  if (previous.continuations >= maxContinuations) {
-    save(stamp, { action: 'stop-and-report', continuations: previous.continuations });
-    return { systemMessage: 'TIC 验收未通过，已达到本轮自动续做上限。' };
+  if (action === 'paused') {
+    save(stamp, record);
+    return { systemMessage: 'TIC 总目标未完成，暂停原因类别 ' + result.kind + '。已保留进度与预算。' };
   }
-  save(stamp, { action, continuations: previous.continuations + 1 });
+  if (previous.continuations >= (goal ? maxGoalContinuations : maxContinuations) || repeats >= 2) {
+    save(stamp, { ...record, action: 'stop-and-report', pending: action });
+    return { systemMessage: 'TIC 验收未通过，已达到续做上限或连续没有新证据。' };
+  }
+  save(stamp, { ...record, continuations: previous.continuations + 1 });
+  if (goal || action === 'register') {
+    let reason = '原生检查失败或证据过期，请先修复复验';
+    if (action === 'register') reason = '自主任务缺少最终目标登记';
+    else if (repeats || action === 'replan') reason = '原路线未达标或没有新进展，换一种能验证关键假设的方法';
+    else if (action === 'continue') reason = '阶段结果尚未覆盖最终目标';
+    return { decision: 'block', reason: 'TIC：' + reason + '。用 ' + command(id, 'goal') +
+      ' status 核实目标、已有证据和预算，按原请求继续；未登记时 start。只执行授权内、费用明确且可承担的下一步，' +
+      '不要重放写入或扩大授权。若确无就绪工作，用 step 提交空 routes 及 stop:{kind,reason,evidence}，' +
+      'kind 为 decision、permission、external、budget 或 exhausted。穷尽路线时另给 stop.check 并运行该项验证。' };
+  }
   const reason = { missing: '缺少本轮验证记录', repair: '原生检查失败', reverify: '检查未覆盖最终状态' }[action];
   return { decision: 'block', reason: 'TIC 验收：' + (reason || '证据不完整') +
     '。继续原任务，按已有授权自行修复，并在项目内运行 ' + command(id) +
     ' [检查名] -- 程序 参数。不得扩大授权或重放外部写入。确实受阻时如实说明未通过项。' };
 }
 
-if (process.argv[2] === 'verify') {
-  try { verify(process.argv.slice(3)); }
+if (['verify', 'goal'].includes(process.argv[2])) {
+  try {
+    if (process.argv[2] === 'goal') goalCommand(process.argv.slice(3));
+    else verify(process.argv.slice(3));
+  }
   catch (error) { console.error(error.message); process.exitCode = 1; }
 } else {
   try {

@@ -20,6 +20,7 @@ function fixture(t) {
     copyFileSync(new URL('./install-codex.mjs', import.meta.url), program);
     writeFileSync(join(dir, 'codex.mjs'), 'console.log(JSON.stringify(process.argv[1]))');
     writeFileSync(join(dir, 'gate.mjs'), version === 'broken' ? 'throw Error("missing Ajv");' : '');
+    if (version !== 'missing-goals') writeFileSync(join(dir, 'goals.mjs'), '');
     return spawnSync(process.execPath, [program, '--codex-home', home, ...options], { encoding: 'utf8' });
   }
   function save(data) {
@@ -31,6 +32,7 @@ function fixture(t) {
 
 test('a missing gate fails before writes and does not prevent removal', t => {
   const f = fixture(t);
+  assert.notEqual(f.install('missing-goals', '--dry-run').status, 0);
   const dry = f.install('broken', '--dry-run');
   assert.notEqual(dry.status, 0);
   assert.match(dry.stderr, /npm ci --ignore-scripts/);

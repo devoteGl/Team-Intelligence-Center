@@ -39,8 +39,8 @@ function project(t, connected = true) {
     assert.equal(run.status, 0, run.stderr);
     return JSON.parse(run.stdout);
   }
-  function submit(turn) {
-    const response = hook('UserPromptSubmit', turn, { prompt: 'Correct the result.' });
+  function submit(turn, prompt = 'Correct the result.') {
+    const response = hook('UserPromptSubmit', turn, { prompt });
     const output = response.hookSpecificOutput;
     assert.equal(output?.hookEventName, 'UserPromptSubmit', JSON.stringify(response));
     const match = output.additionalContext.match(/verify ([a-f0-9]{64})/);
@@ -57,8 +57,146 @@ function project(t, connected = true) {
     const run = spawnSync(process.execPath, args, options);
     assert.equal(run.status, expectedExit, run.stderr + run.stdout);
   }
-  return { cwd, hook, submit, change, stop, verify };
+  function goal(id, action, data, exit = 0) {
+    const input = JSON.stringify(data);
+    const run = spawnSync(process.execPath, [entry, 'goal', id, action], { ...options, input });
+    assert.equal(run.status, exit, run.stderr + run.stdout);
+    if (run.stdout) return JSON.parse(run.stdout);
+  }
+  return { cwd, hook, submit, change, stop, verify, goal };
 }
+
+function startGoal(p, turn, options = {}, prompt) {
+  p.change(42);
+  const id = p.submit(turn, prompt);
+  p.goal(id, 'start', {
+    outcome: '核验计算结果', scope: '只做本地', checks: ['accept'],
+    budget: { unit: '分', limit: 500, spent: 120 }, ...options,
+  });
+  return id;
+}
+
+const step = { method: '检查输入', finding: '可复验', spent: 150 };
+const route = { name: '本地检查', cost: 50, allowed: true };
+
+test('a superseded turn cannot cancel the resumed work or replace its budget', t => {
+  const p = project(t);
+  const first = startGoal(p, randomUUID());
+  const turn = randomUUID();
+  const id = p.submit(turn, '继续处理这个任务');
+  p.goal(first, 'cancel', undefined, 1);
+  p.verify(id, 0, 'prepare');
+  assert.equal(p.stop(turn).decision, 'block');
+  const other = p.submit(randomUUID(), '进度怎样？');
+  p.goal(other, 'cancel', undefined, 1);
+  assert.equal(p.goal(other, 'status').budget.spent, 120);
+});
+
+test('an explicit autonomy request cannot silently end before registration', t => {
+  const p = project(t);
+  const turn = randomUUID();
+  p.submit(turn, '自主推进直到完成');
+  assert.equal(p.stop(turn).decision, 'block');
+  const ask = randomUUID();
+  p.submit(ask, '只解释这个方案，先别执行');
+  assert.deepEqual(p.stop(ask), {});
+});
+
+test('an exhausted route needs a current independent check before it can pause', t => {
+  const p = project(t);
+  const turn = randomUUID();
+  const id = startGoal(p, turn);
+  p.goal(id, 'step', { ...step, routes: [], stop: {
+    kind: 'exhausted', reason: 'no combinations qualify', evidence: 'report', check: 'bound',
+  } });
+  assert.equal(p.stop(turn).decision, 'block');
+  p.verify(id, 0, 'bound');
+  assert.ok(p.stop(turn, true).systemMessage);
+});
+
+test('preparation alone cannot satisfy an unchanged workspace with an active goal', t => {
+  const p = project(t);
+  const turn = randomUUID();
+  const id = startGoal(p, turn);
+  p.verify(id, 0, 'prepare');
+  assert.equal(p.stop(turn).decision, 'block');
+  p.goal(id, 'step', { ...step, routes: [route] });
+  p.verify(id, 0, 'accept');
+  assert.deepEqual(p.stop(turn, true), {});
+});
+
+test('an unaffordable route stops with a visible gap instead of claiming success', t => {
+  const p = project(t);
+  const turn = randomUUID();
+  const id = startGoal(p, turn);
+  p.goal(id, 'step', { ...step, routes: [{ ...route, cost: 400 }] });
+  const result = p.stop(turn);
+  assert.match(result.systemMessage, /预算|budget/i);
+  assert.notEqual(result.decision, 'block');
+});
+
+test('exit zero still requires a passing metric from the declared check', t => {
+  const p = project(t);
+  writeFileSync(join(p.cwd, 'score.test.mjs'), [
+    "import { writeFileSync } from 'node:fs';",
+    "import score from './result.mjs';",
+    "writeFileSync(process.env.TIC_METRICS_FILE, JSON.stringify({ score }));",
+  ].join('\n'));
+  const turn = randomUUID();
+  const id = startGoal(p, turn, { targets: { accept: { score: { min: 90 } } } });
+  p.change(35);
+  p.verify(id, 0, 'accept', 'score.test.mjs');
+  assert.equal(p.stop(turn).decision, 'block');
+  p.change(95);
+  p.verify(id, 0, 'accept', 'score.test.mjs');
+  assert.deepEqual(p.stop(turn, true), {});
+});
+
+test('a status request stays quiet and resuming a goal requires fresh receipts', t => {
+  const p = project(t);
+  const first = randomUUID(), status = randomUUID(), next = randomUUID();
+  const id = startGoal(p, first, { checks: ['accept', 'other'] });
+  p.goal(id, 'step', { ...step, routes: [route] });
+  p.verify(id, 0, 'accept');
+  assert.equal(p.stop(first).decision, 'block');
+  p.hook('UserPromptSubmit', status, { prompt: '只汇报当前进度' });
+  assert.deepEqual(p.stop(status), {});
+  const resumed = p.submit(next, '继续推进');
+  assert.notEqual(resumed, id);
+  p.verify(resumed, 0, 'other');
+  assert.equal(p.stop(next).decision, 'block');
+  p.verify(resumed, 0, 'accept');
+  assert.deepEqual(p.stop(next, true), {});
+});
+
+test('a pending external decision leaves an affordable local route runnable', t => {
+  const p = project(t);
+  const turn = randomUUID();
+  const id = startGoal(p, turn);
+  const stop = { kind: 'external', reason: '等待审批', evidence: '审批单未决' };
+  p.goal(id, 'step', { ...step, routes: [route], stop });
+  assert.equal(p.stop(turn).decision, 'block');
+  p.goal(id, 'step', { method: route.name, finding: '本地检查通过', spent: 200, routes: [], stop });
+  const paused = p.stop(turn, true);
+  assert.ok(paused.systemMessage);
+  assert.notEqual(paused.decision, 'block');
+});
+
+test('another Stop hook can continue a verified goal without losing final check names', t => {
+  const p = project(t);
+  const turn = randomUUID();
+  const id = startGoal(p, turn, {}, '自主推进');
+  p.verify(id, 0, 'accept');
+  assert.deepEqual(p.stop(turn), {});
+  assert.deepEqual(p.stop(turn, true), {});
+  p.change('21 * 2');
+  assert.equal(p.stop(turn, true).decision, 'block');
+  p.verify(id, 0, 'accept');
+  assert.deepEqual(p.stop(turn, true), {});
+  const next = randomUUID();
+  startGoal(p, next);
+  assert.equal(p.stop(next).decision, 'block');
+});
 
 test('unconnected projects receive no instructions or continuation', t => {
   const p = project(t, false);

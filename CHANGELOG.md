@@ -2,6 +2,11 @@
 
 本文件记录 Team-Intelligence-Center 公开版本。版本详情见 `docs/releases/<version>/README.md`。
 
+## 0.5.11 - 2026-12-26
+
+- Codex 跨回合保留未完成目标，区分中间检查通过、目标完成和有明确原因的暂停。
+- 当前路径受阻时，Agent 可在原授权、预算和约束内调整方法。暂停时保留恢复条件。
+
 ## 0.5.10 - 2026-12-26
 
 - Codex 全局安装可选接入 `UserPromptSubmit` 和 `Stop` 钩子，按当前任务核验交付证据，保留已有钩子。
