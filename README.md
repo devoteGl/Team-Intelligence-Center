@@ -4,9 +4,14 @@
 用可独立选择的 Capability 承载调查、契约、验证、交接和项目记忆。
 人确认重要取舍，AI 连续执行，验收证据驱动自动修复与交付。
 
-> 当前已发布版本为 `0.5.10`。见[版本记录](docs/releases/0.5.10/README.md)。
+> 当前已发布版本为 `0.5.11`。见[版本记录](docs/releases/0.5.11/README.md)。
 
-> 当前工作区版本为 `0.5.10`。使用稳定版本时按已发布 Tag 选择。
+> 当前工作区版本为 `0.5.11`。使用稳定版本时按已发布 Tag 选择。
+
+## 0.5.11 跨回合续接目标
+
+Codex 可保留尚未完成的目标。中间检查通过后，Agent 继续核对用户要求的最终结果。
+当前方法受阻时，在已有授权、预算和约束内改用其他可行方法。需要暂停时，说明原因和恢复条件。
 
 ## 0.5.10 在 Codex 中验收任务
 
@@ -62,7 +67,7 @@ Skills 按事实选择，工具可以替换，额外产物须有明确消费者�
 ## 验收与修复
 
 - [按问题选择下一步](Workflow/quality-loop.md)与[工具选型](Design/delivery-tooling.md)
-- [可执行检查与复验](tools/delivery-checks/README.md)与[本次验证](docs/releases/0.5.10/evidence.md)
+- [可执行检查与复验](tools/delivery-checks/README.md)与[本次验证](docs/releases/0.5.11/evidence.md)
 
 ## 可选检查视角
 
@@ -171,13 +176,14 @@ Loader 与 `tic-*` wrapper 共用[只读定位脚本](tools/resolve-rules.sh)。
 
 `0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4`、`0.5.5` 已归档。
 
-0.5.6、0.5.8 和 [0.5.9](docs/releases/0.5.9/README.md) 已归档。0.5.7 为隔离验收候选，改进已纳入 0.5.8。
+0.5.6、0.5.8、[0.5.9](docs/releases/0.5.9/README.md) 和 [0.5.10](docs/releases/0.5.10/README.md) 已归档。
+0.5.7 为隔离验收候选，改进已纳入 0.5.8。
 
 0.4.0 从未作为公开版本发布；其开发中的 Collaboration Memory 工作已合并
 到 0.5.0，不保留虚构的发布记录。
 
 当前版本证据见
-[`docs/releases/0.5.10`](docs/releases/0.5.10) 和
+[`docs/releases/0.5.11`](docs/releases/0.5.11) 和
 [研发链路验证](docs/test-evidence/prd-sdd-tdd-delivery-chain/README.md)。
 
 ## 验证
