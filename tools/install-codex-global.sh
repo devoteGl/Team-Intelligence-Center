@@ -7,6 +7,7 @@ CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
 DRY_RUN=0
 YES=0
 FORCE=0
+WITH_DELIVERY=0
 RULES_DIR=""
 STAMP="$(date +%Y%m%d%H%M%S)"
 LEGACY_SKILL_MANIFEST="${TIC_LEGACY_SKILL_MANIFEST:-$PACKAGE_ROOT/tools/legacy-tic-skill-bundles.sha256}"
@@ -14,7 +15,7 @@ LEGACY_SKILL_MANIFEST="${TIC_LEGACY_SKILL_MANIFEST:-$PACKAGE_ROOT/tools/legacy-t
 usage() {
   cat <<'USAGE'
 Usage:
-  bash tools/install-codex-global.sh [--dry-run] [--yes] [--force] [--codex-home PATH] [--rules-dir PATH]
+  bash tools/install-codex-global.sh [--dry-run] [--yes] [--force] [--with-delivery] [--codex-home PATH] [--rules-dir PATH]
 
 Installs a small Codex global TIC loader and tic-* skill wrappers.
 It does not copy TIC project Skills into global skills.
@@ -24,6 +25,7 @@ Options:
                   Show planned writes without changing files.
   --yes, -y       Skip interactive confirmation.
   --force         Overwrite existing non-TIC tic-* wrapper files after backup.
+  --with-delivery Register the TIC delivery hooks. Requires Node.js 20+ and delivery-checks dependencies.
   --codex-home PATH
                   Target Codex home. Defaults to $CODEX_HOME or ~/.codex.
   --rules-dir PATH
@@ -44,6 +46,10 @@ while [ "$#" -gt 0 ]; do
       ;;
     --force)
       FORCE=1
+      shift
+      ;;
+    --with-delivery)
+      WITH_DELIVERY=1
       shift
       ;;
     --codex-home)
@@ -74,7 +80,14 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-CODEX_HOME="$(mkdir -p "$CODEX_HOME" && cd "$CODEX_HOME" && pwd)"
+if [ -d "$CODEX_HOME" ]; then
+  CODEX_HOME="$(cd "$CODEX_HOME" && pwd)"
+else
+  case "$CODEX_HOME" in
+    /*) ;;
+    *) CODEX_HOME="$PWD/$CODEX_HOME" ;;
+  esac
+fi
 RULES_DIR="${RULES_DIR:-$PACKAGE_ROOT}"
 RULES_DIR="$(cd "$RULES_DIR" && pwd)"
 VERSION="$(tr -d '[:space:]' < "$PACKAGE_ROOT/VERSION" 2>/dev/null || echo unknown)"
@@ -209,17 +222,16 @@ remove_legacy_global_tic_skills() {
 merge_global_agents() {
   local template="$PACKAGE_ROOT/templates/codex-global/AGENTS.md"
   local target="$CODEX_HOME/AGENTS.md"
-  local rendered block tmp
+  local block tmp
 
-  rendered="$(mktemp)"
-  block="$(mktemp)"
-  tmp="$(mktemp)"
-  render_template "$template" > "$rendered"
-  {
-    printf '%s\n' "$BEGIN_MARKER"
-    cat "$rendered"
-    printf '%s\n' "$END_MARKER"
-  } > "$block"
+  if [ "$DRY_RUN" -eq 0 ]; then
+    block="$(mktemp)"
+    {
+      printf '%s\n' "$BEGIN_MARKER"
+      render_template "$template"
+      printf '%s\n' "$END_MARKER"
+    } > "$block"
+  fi
 
   if [ ! -e "$target" ]; then
     plan "create AGENTS.md global TIC loader"
@@ -244,6 +256,7 @@ merge_global_agents() {
   else
     plan "append TIC loader block to existing AGENTS.md"
     if [ "$DRY_RUN" -eq 0 ]; then
+      tmp="$(mktemp)"
       backup_file "$target"
       {
         cat "$target"
@@ -254,7 +267,9 @@ merge_global_agents() {
     fi
   fi
 
-  rm -f "$rendered" "$block" "$tmp"
+  if [ "$DRY_RUN" -eq 0 ]; then
+    rm -f "$block"
+  fi
 }
 
 install_skill_wrappers() {
@@ -286,6 +301,15 @@ install_skill_wrappers() {
   done
 }
 
+if [ "$WITH_DELIVERY" -eq 1 ]; then
+  if ! command -v node >/dev/null 2>&1; then
+    echo "Install Node.js 20 or later to use --with-delivery." >&2
+    exit 1
+  fi
+  delivery_installer="$RULES_DIR/tools/delivery-checks/install-codex.mjs"
+  node "$delivery_installer" --codex-home "$CODEX_HOME" --dry-run
+fi
+
 if [ "$DRY_RUN" -eq 0 ] && [ "$YES" -eq 0 ] && [ -t 0 ]; then
   printf 'Install TIC Codex global loader into %s? [y/N] ' "$CODEX_HOME"
   read -r answer
@@ -298,9 +322,16 @@ if [ "$DRY_RUN" -eq 0 ] && [ "$YES" -eq 0 ] && [ -t 0 ]; then
   esac
 fi
 
+if [ "$DRY_RUN" -eq 0 ]; then
+  CODEX_HOME="$(mkdir -p "$CODEX_HOME" && cd "$CODEX_HOME" && pwd)"
+fi
+
 remove_legacy_global_tic_skills
 merge_global_agents
 install_skill_wrappers
+if [ "$WITH_DELIVERY" -eq 1 ] && [ "$DRY_RUN" -eq 0 ]; then
+  node "$delivery_installer" --codex-home "$CODEX_HOME"
+fi
 
 printf 'Team-Intelligence-Center Codex global install plan for %s:\n' "$CODEX_HOME"
 for item in "${planned[@]}"; do

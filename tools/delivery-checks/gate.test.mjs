@@ -74,7 +74,32 @@ test('a resolved decision must have its basis and then does not cause repeated c
   assert.equal((await evaluate(f)).result, 'passed');
   delete f.contract.decisions[0].basis;
   f.report.contract_sha256 = digest(f.contract);
-  assert.notEqual((await evaluate(f)).result, 'passed');
+  const missing = await evaluate(f);
+  assert.equal(missing.next_action, 'reverify');
+  assert.deepEqual(missing.problems.map(p => [p.kind, p.check]), [['evidence', 'charge-order']]);
+});
+test('a green report cannot hide a user outcome missing from the checklist', async t => {
+  const f = await fixture(t);
+  f.contract.required_coverage = ['AC-1', 'AC-2'];
+  f.report.contract_sha256 = digest(f.contract);
+  const verdict = await evaluate(f);
+  assert.equal(verdict.next_action, 'reverify');
+  assert.deepEqual(verdict.problems.map(p => [p.kind, p.check]), [['coverage', 'AC-2']]);
+  f.contract.checks[0].covers.push('AC-2');
+  f.report.contract_sha256 = digest(f.contract);
+  assert.equal((await evaluate(f)).next_action, 'reverify');
+  f.report.checks[0].covers.push('AC-2');
+  assert.equal((await evaluate(f)).next_action, 'deliver');
+});
+test('contract gaps require a corrected contract even with a single runner attempt', async t => {
+  const f = await fixture(t);
+  f.contract.repair_policy = { max_attempts: 1, no_progress_limit: 1 };
+  f.contract.required_coverage = ['AC-2'];
+  f.contract.decisions = [{ id: 'date', question: 'Which date?', resolved: true }];
+  f.report.contract_sha256 = digest(f.contract);
+  const verdict = await evaluate(f);
+  assert.equal(verdict.next_action, 'reverify');
+  assert.deepEqual(verdict.problems.map(p => p.kind), ['evidence', 'coverage']);
 });
 test('fixture evidence cannot satisfy a real cross-service requirement', async t => {
   const f = await fixture(t); f.contract.checks[0].evidence_level = 'cross-service';

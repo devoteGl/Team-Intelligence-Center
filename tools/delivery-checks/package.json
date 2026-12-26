@@ -5,7 +5,7 @@
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
-    "test": "node --test gate.test.mjs loop.test.mjs",
+    "test": "node --test gate.test.mjs loop.test.mjs codex.test.mjs install-codex.test.mjs",
     "replay": "node replay.mjs"
   },
   "dependencies": {

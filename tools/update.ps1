@@ -4,6 +4,7 @@ param(
     [switch]$NoGlobal,
     [switch]$NoProject,
     [switch]$RefreshEntry,
+    [switch]$WithDelivery,
     [switch]$Help,
     [string]$ProjectRoot = (Get-Location).Path,
     [string]$CodexHome = "",
@@ -19,12 +20,13 @@ function Write-Usage {
     @"
 Usage:
   powershell -ExecutionPolicy Bypass -File tools\update.ps1 [-Preview] [-Channel stable|current] [-TargetRef REF] [-Remote NAME]
-    [-ProjectRoot PATH] [-CodexHome PATH] [-NoPull] [-NoGlobal] [-NoProject] [-RefreshEntry]
+    [-ProjectRoot PATH] [-CodexHome PATH] [-NoPull] [-NoGlobal] [-NoProject] [-RefreshEntry] [-WithDelivery]
 
 Defaults:
   One-command update for Team-Intelligence-Center users.
   Selects the latest stable SemVer tag, validates the rules source, refreshes Codex global wrappers,
   and preserves connected project entries unless -RefreshEntry is specified.
+  Use -WithDelivery to register TIC delivery hooks during the Codex global refresh.
 "@
 }
 
@@ -33,6 +35,9 @@ if ($Help) {
     exit 0
 }
 
+if ($WithDelivery -and $NoGlobal) {
+    throw "-WithDelivery requires global refresh. Remove -NoGlobal."
+}
 if ($TargetRef.StartsWith("-")) {
     throw "-TargetRef must not start with '-'."
 }
@@ -235,6 +240,7 @@ if (-not $NoGlobal) {
     Write-Host ""
     Write-Host "Refreshing Codex global loader..."
     $globalArgs = @{ RulesDir = $PackageRoot; DryRun = $Preview; Yes = (-not $Preview) }
+    if ($WithDelivery) { $globalArgs.WithDelivery = $true }
     if ($CodexHome) { $globalArgs.CodexHome = $CodexHome }
     & (Join-Path $ScriptDir "install-codex-global.ps1") @globalArgs
 } else {

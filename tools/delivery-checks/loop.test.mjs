@@ -297,3 +297,127 @@ test('a returned transport call cannot overrule its own negative readback', asyn
   assert.equal(result.steps.export,'reconcile');
   assert.deepEqual(events.map(e=>e.state),['started','reconcile']);
 });
+
+test('collect every real decision separately from missing proof across both entry points', async t => {
+  const f = await fixture(t);
+  const child = await fixture(t);
+  const independent = await fixture(t);
+  child.contract.id = 'preview';
+  independent.contract.id = 'other';
+  await writeFile(independent.input, 'all rows');
+  f.contract.decisions = [
+    { id: 'mask', question: 'Mask names?', resolved: true, basis: 'Policy A' },
+    { id: 'date', question: 'Include date?', resolved: true },
+    { id: 'format', question: 'Which format?', resolved: false },
+    { id: 'audience', question: 'Which readers?', resolved: false },
+  ];
+  const blocked = () => assert.fail('blocked work must wait');
+  const first = await runDelivery({ ...f, verify: blocked });
+  assert.equal(first.next_action, 'request-decision');
+  assert.deepEqual(first.problems.map(p => [p.kind, p.check]), [
+    ['evidence', 'date'], ['decision', 'format'], ['decision', 'audience'],
+  ]);
+  const events = [];
+  const plan = await runPlan({ tasks: [
+    { ...f, authorized: true, execute: blocked, verify: blocked },
+    { ...child, requires: ['export'], verify: blocked },
+    independent,
+  ], record: event => events.push(event) });
+  assert.deepEqual(plan.steps, { export: 'request-decision', preview: 'dependency', other: 'deliver' });
+  assert.deepEqual(plan.gaps.export, first.problems);
+  assert.deepEqual(events.find(e => e.id === 'export').problems, first.problems);
+});
+
+test('a missing decision record or omitted goal stops before work without asking or spinning', async t => {
+  for (const missing of [
+    { decisions: [{ id: 'policy', question: 'Already answered?', resolved: true }] },
+    { required_coverage: ['AC-1', 'AC-2'] },
+  ]) {
+    const f = await fixture(t);
+    Object.assign(f.contract, missing);
+    let calls = 0;
+    const count = () => { calls++; };
+    const task = { ...f, authorized: true, execute: count, verify: count, actions: { reverify: count } };
+    const result = await runDelivery(task);
+    assert.equal(result.next_action, 'reverify');
+    assert.equal(f.records.length, 1);
+    const plan = await runPlan({ tasks: [task], record: f.record });
+    assert.equal(plan.steps.export, 'reverify');
+    assert.deepEqual(plan.gaps.export, result.problems);
+    assert.equal(calls, 0);
+  }
+});
+
+test('external drift prevents downstream execution and invalidates final success without replay', async t => {
+  for (const needsConsumer of [true, false]) {
+    const a = await fixture(t), b = await fixture(t), c = await fixture(t);
+    b.contract.id = 'independent';
+    c.contract.id = 'consumer';
+    for (const f of [a, b, c]) await writeFile(f.input, 'all rows');
+    const published = join(a.root, 'published');
+    const writes = [];
+    const tasks = [
+      { ...a, authorized: true, execute: async () => {
+        writes.push('publish');
+        await writeFile(published, 'confirmed');
+      }, readback: () => readFile(published, 'utf8') },
+      { ...b, authorized: true, execute: () => writeFile(published, 'withdrawn') },
+    ];
+    if (needsConsumer) tasks.push({
+      ...c, authorized: true, requires: ['export'], execute: () => writes.push('notify'),
+    });
+    const plan = await runPlan({ tasks, record: () => {} });
+    assert.equal(plan.complete, false);
+    assert.equal(plan.steps.export, 'reconcile');
+    assert.equal(plan.steps.independent, 'deliver');
+    if (needsConsumer) assert.equal(plan.steps.consumer, 'dependency');
+    assert.deepEqual(writes, ['publish']);
+  }
+});
+
+test('answering another task does not exhaust a finished independent check on resume', async t => {
+  const done = await fixture(t);
+  const waiting = await fixture(t);
+  done.contract.repair_policy.max_attempts = 1;
+  waiting.contract.id = 'approval';
+  waiting.contract.decisions.push({ id: 'visible', question: 'Show data?', resolved: false });
+  await writeFile(done.input, 'all rows');
+  await writeFile(waiting.input, 'all rows');
+  const events = [];
+  const record = entry => events.push(entry);
+  let calls = 0;
+  const task = { ...done, verify: async args => {
+    calls++;
+    task.previousReport = await done.verify(args);
+    return task.previousReport;
+  } };
+  const first = await runPlan({ tasks: [task, waiting], record });
+  assert.deepEqual(first.steps, { export: 'deliver', approval: 'request-decision' });
+  task.history = [events.find(e => e.id === 'export').attempt];
+  Object.assign(waiting.contract.decisions[0], { resolved: true, basis: 'D-1' });
+  const resumed = await runPlan({ tasks: [task, waiting], record });
+  assert.equal(resumed.complete, true);
+  assert.equal(calls, 1);
+  assert(events.some(e => e.id === 'export' && e.state === 'reused'));
+
+  const replaced = structuredClone(task.previousReport);
+  replaced.checks[0].details = 'different report';
+  for (const invalid of [
+    { ...task, previousReport: replaced },
+    { ...task, previousReport: { version: 1n } },
+    { ...task, previousReport: undefined },
+    { ...task, requires: ['approval'] },
+  ]) {
+    events.length = 0;
+    const result = await runPlan({ tasks: [invalid, waiting], record });
+    assert.equal(result.steps.export, 'stop-and-report');
+    assert.equal(result.steps.approval, 'deliver');
+    assert.deepEqual(events.filter(e => e.id === 'export'), [
+      { id: 'export', state: 'stop-and-report', reason: 'budget' },
+    ]);
+  }
+  await writeFile(done.input, 'first row');
+  const stale = await runPlan({ tasks: [task], record });
+  assert.equal(stale.steps.export, 'stop-and-report');
+  assert.equal(calls, 1);
+});

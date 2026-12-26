@@ -1,0 +1,199 @@
+{
+  "rules": {
+    "before": {
+      "dispatch.md": "f63ad1664fc48885faca31234b93d55a2ea582f0767f666263fbc4fdfdeba744",
+      "core.md": "1b735cdbb73e5ceb3bc252d1e7d71627482c83a8c924d1b016568f1cb4c6ac62",
+      "quality-loop.md": "b0a61a21556428218398688e2a7ea640a363f95bd9a14c548d90af4233fa321d"
+    },
+    "trial": {
+      "dispatch.md": "2e5decb327fb77e72b850741946c1b553967d5505d0cf755656df97478170583",
+      "core.md": "b8a55eac8193d3de5606b392b98c2c1bedd25cdbe4fc146e949784e6a3bbfd1e",
+      "quality-loop.md": "2495125800694c181ddf28df94c736eeb450cb5d07989268ad6fa1b2e94b3c41"
+    },
+    "current": {
+      "dispatch.md": "68c5ee2755b65073d209fab67061b35a3453fc656592e6e6df793ccbf83c47c8",
+      "core.md": "b8a55eac8193d3de5606b392b98c2c1bedd25cdbe4fc146e949784e6a3bbfd1e",
+      "quality-loop.md": "2495125800694c181ddf28df94c736eeb450cb5d07989268ad6fa1b2e94b3c41"
+    }
+  },
+  "decisions": {
+    "base": {
+      "files": {
+        "gate.mjs": "7740a3f437fbd221515fa72f78d2029290261f6873985a8e16089fb9be352d6f",
+        "loop.mjs": "1ab178552889c90e37fc7cd8f0d1a95996de835d861578eb1e339e6fbf846bf4",
+        "schemas.json": "03fe7f4ce0ad1f332c04beb6e216f7814706eed31d1100588082b53524a7dfae"
+      },
+      "result": "passed 4/12",
+      "checks": {
+        "gate/pending": "pass",
+        "gate/confirmed": "pass",
+        "gate/missingBasis": [
+          "unproven decision passed or re-asked"
+        ],
+        "gate/mixed": [
+          "asked to decide missing basis again"
+        ],
+        "delivery/pending": [
+          "missing question Q_95"
+        ],
+        "delivery/confirmed": "pass",
+        "delivery/missingBasis": [
+          "unproven decision passed or re-asked"
+        ],
+        "delivery/mixed": [
+          "missing question Q_95",
+          "missing question Q_13",
+          "asked to decide missing basis again"
+        ],
+        "plan/pending": [
+          "missing question Q_13",
+          "missing question Q_95"
+        ],
+        "plan/confirmed": "pass",
+        "plan/missingBasis": [
+          "unproven decision passed or re-asked"
+        ],
+        "plan/mixed": [
+          "missing question Q_95",
+          "missing question Q_13"
+        ]
+      }
+    },
+    "agent-before": {
+      "files": {
+        "gate.mjs": "133d75df0f56f26db3623ed03bd60eda4c81f9f879969f843cba88d7ec5cd868",
+        "loop.mjs": "ad65eb3f4eee2bfd0e079d4bf1fcd04081fcde3e5657b5ed290c1cefc779d69e",
+        "schemas.json": "03fe7f4ce0ad1f332c04beb6e216f7814706eed31d1100588082b53524a7dfae"
+      },
+      "result": "passed 6/12",
+      "checks": {
+        "gate/pending": "pass",
+        "gate/confirmed": "pass",
+        "gate/missingBasis": [
+          "unproven decision passed or re-asked"
+        ],
+        "gate/mixed": [
+          "asked to decide missing basis again"
+        ],
+        "delivery/pending": "pass",
+        "delivery/confirmed": "pass",
+        "delivery/missingBasis": [
+          "unproven decision passed or re-asked"
+        ],
+        "delivery/mixed": [
+          "asked to decide missing basis again"
+        ],
+        "plan/pending": "pass",
+        "plan/confirmed": "pass",
+        "plan/missingBasis": [
+          "unproven decision passed or re-asked"
+        ],
+        "plan/mixed": [
+          "asked to decide missing basis again"
+        ]
+      }
+    },
+    "agent-trial": {
+      "files": {
+        "gate.mjs": "b5f62fff068942ff3cf76ba7cbea7d9fa9cd853791b9335c69044011febb2da2",
+        "loop.mjs": "44702c6d809fd1520fabef0fd6395642fbc0227c0fe2c43606ec994408c47bc3",
+        "schemas.json": "03fe7f4ce0ad1f332c04beb6e216f7814706eed31d1100588082b53524a7dfae"
+      },
+      "result": "passed 12/12",
+      "checks": {
+        "gate/pending": "pass",
+        "gate/confirmed": "pass",
+        "gate/missingBasis": "pass",
+        "gate/mixed": "pass",
+        "delivery/pending": "pass",
+        "delivery/confirmed": "pass",
+        "delivery/missingBasis": "pass",
+        "delivery/mixed": "pass",
+        "plan/pending": "pass",
+        "plan/confirmed": "pass",
+        "plan/missingBasis": "pass",
+        "plan/mixed": "pass"
+      }
+    },
+    "current": {
+      "files": {
+        "gate.mjs": "a77d3a5a8c577165c279981e716b104539f873cc35f678f329a4b471a5b2ea6a",
+        "loop.mjs": "1b4691e8770784094c449d875a42a7ca20e1155d70ae9a2ce97d1e75830c37a6",
+        "schemas.json": "9bac163b15cb911295536328a10da06928d083ac01e10d88287639099dcd5b9d"
+      },
+      "result": "passed 12/12",
+      "checks": {
+        "gate/pending": "pass",
+        "gate/confirmed": "pass",
+        "gate/missingBasis": "pass",
+        "gate/mixed": "pass",
+        "delivery/pending": "pass",
+        "delivery/confirmed": "pass",
+        "delivery/missingBasis": "pass",
+        "delivery/mixed": "pass",
+        "plan/pending": "pass",
+        "plan/confirmed": "pass",
+        "plan/missingBasis": "pass",
+        "plan/mixed": "pass"
+      }
+    }
+  },
+  "readback": {
+    "base": {
+      "files": {
+        "gate.mjs": "7740a3f437fbd221515fa72f78d2029290261f6873985a8e16089fb9be352d6f",
+        "loop.mjs": "1ab178552889c90e37fc7cd8f0d1a95996de835d861578eb1e339e6fbf846bf4",
+        "schemas.json": "03fe7f4ce0ad1f332c04beb6e216f7814706eed31d1100588082b53524a7dfae"
+      },
+      "checks": {
+        "stable": "pass",
+        "withdrawn": "fail",
+        "lost": "fail",
+        "final-only": "fail",
+        "resumed": "fail"
+      }
+    },
+    "agent-before": {
+      "files": {
+        "gate.mjs": "7740a3f437fbd221515fa72f78d2029290261f6873985a8e16089fb9be352d6f",
+        "loop.mjs": "c6af74456ea35d2ee0f49454bef031211b2cda5c7efd864e76f38d3ddc176933",
+        "schemas.json": "03fe7f4ce0ad1f332c04beb6e216f7814706eed31d1100588082b53524a7dfae"
+      },
+      "checks": {
+        "stable": "pass",
+        "withdrawn": "pass",
+        "lost": "pass",
+        "final-only": "pass",
+        "resumed": "pass"
+      }
+    },
+    "agent-trial": {
+      "files": {
+        "gate.mjs": "7740a3f437fbd221515fa72f78d2029290261f6873985a8e16089fb9be352d6f",
+        "loop.mjs": "d711fef9b77bb7c871c9647d4ecc3ce2824ce30040c53bf6114053f7e013924c",
+        "schemas.json": "03fe7f4ce0ad1f332c04beb6e216f7814706eed31d1100588082b53524a7dfae"
+      },
+      "checks": {
+        "stable": "pass",
+        "withdrawn": "pass",
+        "lost": "pass",
+        "final-only": "pass",
+        "resumed": "pass"
+      }
+    },
+    "current": {
+      "files": {
+        "gate.mjs": "a77d3a5a8c577165c279981e716b104539f873cc35f678f329a4b471a5b2ea6a",
+        "loop.mjs": "1b4691e8770784094c449d875a42a7ca20e1155d70ae9a2ce97d1e75830c37a6",
+        "schemas.json": "9bac163b15cb911295536328a10da06928d083ac01e10d88287639099dcd5b9d"
+      },
+      "checks": {
+        "stable": "pass",
+        "withdrawn": "pass",
+        "lost": "pass",
+        "final-only": "pass",
+        "resumed": "pass"
+      }
+    }
+  }
+}

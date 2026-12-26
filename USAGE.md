@@ -1,7 +1,7 @@
 # Team-Intelligence-Center 使用指南
 
 本指南面向规则包维护者和接入业务项目的团队。当前工作区采用
-“人决定重要取舍、AI 连续执行、证据驱动修复与交付”的模型；当前已发布版本为 0.5.9。
+“人决定重要取舍、AI 连续执行、证据驱动修复与交付”的模型；当前已发布版本为 0.5.10。
 新增机制见 [自动检查与修复](Workflow/quality-loop.md)，选型见
 [工具与 Skill](Design/delivery-tooling.md)。可选可执行验收接合器见
 [delivery-checks](tools/delivery-checks/README.md)，安装 TIC 不自动安装其 Node 依赖。
@@ -64,9 +64,9 @@ OpenSpec 与 docs/sdd 只选一个 SDD 主载体。可选适配及真实 CLI 验
 授权；一个很小的生产写入仍然需要明确授权。已有授权是否足够按
 `Workflow/core.md` §2.2 判断。
 
-长任务按 core §2.1 维护用户可见计划，保留目标、最新修正、证据、剩余工作和
-有效授权。状态询问后继续原任务，纠正只更新受影响工作；明确取消或替换目标
-时停止对应旧工作。跨任务接手确有需要时才创建快照。
+可以只描述目标或症状。[默认执行](Workflow/dispatch.md#默认行为)由 Agent 查背景、补齐
+验收依据、验证和修复。纠正一次后，Agent 自查同因影响，继续完成其余目标。只集中询问仍需
+人决定或提供的事项。长任务按 Core §2.1 维护可见计划和恢复点，跨任务接手需要时才创建快照。
 
 多 Agent 协作按 core §3.2 判断是否获准及能否独立推进，以功能结果分工。
 每个 owner 对结果所需的前端、后端、数据和验证负责，共享文件明确唯一写入
@@ -229,11 +229,11 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
   --project /path/to/project
 ```
 
-固定到已发布的 0.5.9：
+固定到已发布的 0.5.10：
 
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/update.sh \
-  --ref 0.5.9 \
+  --ref 0.5.10 \
   --project /path/to/project
 ```
 
@@ -248,6 +248,10 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
 Project Adapter 和 shared memory 仍按保留优先策略处理。
 
 ## 7. 可选 Codex 全局 Loader
+
+在安装或更新命令上加 `--with-delivery`（PowerShell 为 `-WithDelivery`）可启用
+[Codex 回合验收](tools/delivery-checks/README.md#codex-回合验收)。先准备依赖，安装后在 Codex 核对
+并信任两条命令。更新到新路径后重新检查信任状态。已注册的钩子独立于规则入口，普通更新保留其路径。
 
 预览安装：
 
@@ -308,9 +312,8 @@ SDD、PRD。项目已有事实源时继续使用该事实源。
 和验收。确认前只允许调查、原型和可逆技术探针。用户可见产品还应先明确角色、
 信息架构和关键状态。稳定产品的局部 Bug、UI 修复和纯重构不进入该门禁。
 
-PRD Review 判断产品基线是否足以支持实现；开发后 PRD Sync 只同步已有批准证据
-的交付。实现与 PRD 冲突且没有批准记录时，应报告规格漂移并等待产品决定，不能
-用代码反向改写 PRD。
+PRD Review 判断产品基线是否足以支持实现。已授权修复且预期明确时，按有效基线纠偏并复验。
+涉及改变产品预期的分歧才请求裁决。开发后 PRD Sync 只同步已有批准证据的交付。
 
 ### 验证
 
@@ -401,7 +404,7 @@ TIC 不默认执行 Git 写操作。用户明确要求具体 Git 结果时：
 只授权推送分支或 Tag 时，核对自动触发的副作用，禁止扩大为未授权部署。
 
 0.5.9 增加[普通合并收尾](docs/release-lifecycle.md#普通合并收尾)，使用 close-merge 复验已合入的任务。
-工作区 0.5.9 按[任务登记与收尾指南](docs/release-lifecycle.md)管理分支和工作树。沿用 0.5.7 的[自主推进](Workflow/quality-loop.md#连续推进与恢复)。
+工作区 0.5.10 按[任务登记与收尾指南](docs/release-lifecycle.md)管理分支和工作树。沿用 0.5.7 的[自主推进](Workflow/quality-loop.md#连续推进与恢复)。
 任务开始就列出关键依赖、风险与验收依据，执行已就绪的步骤，修复后按受影响范围复验。
 使用旧版发布策略时原检查保持不变。需要隔离验证的项目按[证据契约](docs/automation.md#按单元选择验证路径)显式启用并测试自己的执行器。
 

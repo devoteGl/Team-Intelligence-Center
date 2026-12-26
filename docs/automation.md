@@ -1,4 +1,4 @@
-# Team-Intelligence-Center 0.5.9 轻量自动化设计
+# Team-Intelligence-Center 0.5.10 轻量自动化设计
 
 ## 目标
 
@@ -83,6 +83,9 @@ bash /path/to/Team-Intelligence-Center/tools/install.sh \
 
 ### Codex 全局 Loader
 
+可显式选择[回合验收](../tools/delivery-checks/README.md#codex-回合验收)。Shell 与 PowerShell 共用
+同一个安装器，保留其他钩子与已有信任。只有经 Codex 核准的钩子才能在新会话中执行。
+
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/install-codex-global.sh \
   --dry-run \
@@ -113,7 +116,7 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
 
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/update.sh \
-  --ref 0.5.9 \
+  --ref 0.5.10 \
   --project /path/to/project
 ```
 
