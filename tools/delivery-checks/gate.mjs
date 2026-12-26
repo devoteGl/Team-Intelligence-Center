@@ -45,6 +45,25 @@ export function validateContract(contract) {
   }
 }
 
+// Check the caller's original goals before a runner or a write can start.
+export function contractGaps(contract) {
+  const problems = [];
+  for (const decision of contract.decisions) {
+    if (!decision.resolved) {
+      problems.push({ kind: 'decision', check: decision.id, message: decision.question });
+    } else if (!decision.basis?.trim()) {
+      problems.push({ kind: 'evidence', check: decision.id, message: 'recover the basis of the existing decision' });
+    }
+  }
+  if (contract.required_coverage) {
+    const covered = new Set(contract.checks.flatMap(check => check.covers));
+    for (const id of contract.required_coverage) {
+      if (!covered.has(id)) problems.push({ kind: 'coverage', check: id, message: 'no check covers this requirement' });
+    }
+  }
+  return problems;
+}
+
 export async function snapshotInputs(root, paths) {
   const workspace = await realpath(root);
   const pairs = [];
@@ -64,17 +83,16 @@ export async function evaluate({ root, contract, report, history = [] }) {
       || h.problems.some(p => !p || ['kind', 'check', 'message'].some(key => typeof p[key] !== 'string')))) {
     add('schema', 'history', 'history must contain previous verdicts');
   }
+  if (problems.length) return { result: 'failed', next_action: 'reverify', problems, execution_authorized: false };
+  const gaps = contractGaps(contract);
+  problems.push(...gaps);
   const finish = () => ({
     result: problems.length ? 'failed' : 'passed',
-    next_action: nextAction(problems, Array.isArray(history) ? history : [], contract?.repair_policy),
+    next_action: gaps.length ? nextAction(gaps) : nextAction(problems, history, contract.repair_policy),
     problems, execution_authorized: false,
   });
-  if (problems.length) return { result: 'failed', next_action: 'reverify', problems, execution_authorized: false };
   try { root = await realpath(root); } catch { add('environment', 'workspace', 'workspace unavailable'); return finish(); }
   if (digest(contract) !== report.contract_sha256) add('stale', 'contract', 'report belongs to a different contract');
-  for (const decision of contract.decisions) {
-    if (!decision.resolved || !decision.basis?.trim()) add('decision', decision.id, decision.question);
-  }
   for (const [label, entries] of [['contract', contract.checks], ['report', report.checks], ['decisions', contract.decisions]]) {
     const seen = new Set();
     for (const item of entries) {

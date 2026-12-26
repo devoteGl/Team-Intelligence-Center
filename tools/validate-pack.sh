@@ -84,6 +84,10 @@ require_file tools/managed-template-history.sha256
 require_file tools/delivery-checks/gate.mjs
 require_file tools/delivery-checks/loop.mjs
 require_file tools/delivery-checks/schemas.json
+require_file tools/delivery-checks/codex.mjs
+require_file tools/delivery-checks/install-codex.mjs
+require_file docs/releases/0.5.10/README.md
+require_file docs/releases/0.5.10/evidence.md
 require_file docs/releases/0.5.9/README.md
 require_file docs/releases/0.5.9/evidence.md
 require_file docs/releases/0.5.8/README.md
@@ -410,8 +414,12 @@ else
 fi
 
 private_scan="$(mktemp)"
-grep -R -nE '(ycbl|xadazhihui|NexusAI|https://github.com/<owner>|https://your-repo|https://github.com/YOUR_ORG|YOUR_ORG|/Users/ctrlc|Downloads/dczd)' \
-  README.md USAGE.md docs Design Skills templates Global-Rules Prompts tools manifest.json CONTRIBUTING.md SECURITY.md .github 2>/dev/null |
+# Python bytecode embeds the build path. It must never enter the package.
+if [ -n "$(git ls-files -- '*.pyc' 2>/dev/null || true)" ]; then
+  fail "tracked Python bytecode in package"
+fi
+grep -R --exclude='*.cpython-*.pyc' -nE '(ycbl|xadazhihui|NexusAI|https://github.com/<owner>|https://your-repo|https://github.com/YOUR_ORG|YOUR_ORG|/Users/ctrlc|Downloads/dczd)' \
+  README.md USAGE.md docs Design Skills Workflow templates Global-Rules Prompts tools manifest.json CONTRIBUTING.md SECURITY.md .github 2>/dev/null |
   grep -v '^tools/validate-pack.sh:' > "$private_scan" || true
 if [ -s "$private_scan" ]; then
   fail "private or placeholder source references remain: $(head -5 "$private_scan" | tr '\n' '; ')"
@@ -435,7 +443,7 @@ if grep -Fq "当前已发布版本为 \`$published_version\`" README.md &&
    grep -Fq "\`$version_file\`" README.md &&
    grep -q '0.1.0.*0.2.0.*0.2.1' README.md &&
    grep -q '`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4`、`0.5.5` 已归档' README.md &&
-   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.8"' manifest.json &&
+   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.9"' manifest.json &&
    [ ! -e docs/releases/0.4.0 ] &&
    [ ! -e docs/test-evidence/tic-0.4.0 ] &&
    grep -q 'd8fe814ad633bd06d6ead7815ad8f7d6d3db5324' docs/releases/0.1.0/README.md; then
@@ -1607,7 +1615,7 @@ else
 fi
 
 if [ -d tools/delivery-checks/node_modules/ajv ] && command -v node >/dev/null 2>&1; then
-  if (cd tools/delivery-checks && node --test gate.test.mjs loop.test.mjs); then
+  if (cd tools/delivery-checks && node --test gate.test.mjs loop.test.mjs codex.test.mjs install-codex.test.mjs); then
     pass "delivery evidence and bounded repair loop"
   else
     fail "delivery evidence or repair regression"

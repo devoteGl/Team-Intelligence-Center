@@ -10,6 +10,7 @@ SKIP_PULL=0
 SKIP_GLOBAL=0
 SKIP_PROJECT=0
 REFRESH_ENTRY=0
+WITH_DELIVERY=0
 UPDATE_CHANNEL="stable"
 REQUESTED_REF=""
 REMOTE_NAME="origin"
@@ -19,7 +20,7 @@ usage() {
   cat <<'USAGE'
 Usage:
   bash tools/update.sh [--preview] [--channel stable|current] [--ref REF] [--remote NAME]
-                       [--project PATH] [--codex-home PATH] [--no-pull] [--no-global] [--no-project] [--refresh-entry]
+                       [--project PATH] [--codex-home PATH] [--no-pull] [--no-global] [--no-project] [--refresh-entry] [--with-delivery]
 
 Defaults:
   One-command update for Team-Intelligence-Center users.
@@ -40,6 +41,7 @@ Options:
   --no-global     Do not refresh Codex global loader and tic-* wrappers.
   --no-project    Do not refresh the business project entrypoint.
   --refresh-entry Explicitly refresh this project's managed entry (not sibling worktrees).
+  --with-delivery Register TIC delivery hooks during the Codex global refresh.
   --help, -h      Show this help.
 USAGE
 }
@@ -106,6 +108,10 @@ while [ "$#" -gt 0 ]; do
       REFRESH_ENTRY=1
       shift
       ;;
+    --with-delivery)
+      WITH_DELIVERY=1
+      shift
+      ;;
     --no-project)
       SKIP_PROJECT=1
       shift
@@ -125,6 +131,11 @@ while [ "$#" -gt 0 ]; do
       ;;
   esac
 done
+
+if [ "$WITH_DELIVERY" -eq 1 ] && [ "$SKIP_GLOBAL" -eq 1 ]; then
+  echo "--with-delivery requires global refresh. Remove --no-global." >&2
+  exit 1
+fi
 
 case "$REQUESTED_REF" in
   -*) echo "--ref must not start with '-'" >&2; exit 1 ;;
@@ -155,15 +166,18 @@ run_or_print() {
 }
 
 refresh_codex_global() {
-  local install_mode="$1"
+  local args=("$1" --rules-dir "$PACKAGE_ROOT")
   if [ -n "$CODEX_HOME_PATH" ]; then
-    run_or_print bash "$SCRIPT_DIR/install-codex-global.sh" \
-      "$install_mode" --rules-dir "$PACKAGE_ROOT" \
-      --codex-home "$CODEX_HOME_PATH"
-  else
-    run_or_print bash "$SCRIPT_DIR/install-codex-global.sh" \
-      "$install_mode" --rules-dir "$PACKAGE_ROOT"
+    args+=(--codex-home "$CODEX_HOME_PATH")
   fi
+  if [ "$WITH_DELIVERY" -eq 1 ]; then
+    args+=(--with-delivery)
+    if [ "$PREVIEW" -eq 1 ]; then
+      bash "$SCRIPT_DIR/install-codex-global.sh" "${args[@]}"
+      return
+    fi
+  fi
+  run_or_print bash "$SCRIPT_DIR/install-codex-global.sh" "${args[@]}"
 }
 
 update_rules_source() {
