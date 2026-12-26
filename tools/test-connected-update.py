@@ -1,6 +1,7 @@
 """Verify refresh defaults in disposable projects, never in personal Codex home."""
 
 from pathlib import Path
+import json
 import os
 import shutil
 import subprocess
@@ -70,6 +71,10 @@ class Update(unittest.TestCase):
                     str(project),
                 ]
                 refresh = "--refresh-entry"
+                delivery = "--with-delivery"
+                preview = "--preview"
+                install_preview = ["bash", str(pkg / "tools/install-codex-global.sh"),
+                                   "--dry-run", "--codex-home", str(root / "unused home")]
             else:
                 command = [
                     "pwsh",
@@ -84,6 +89,11 @@ class Update(unittest.TestCase):
                     str(project),
                 ]
                 refresh = "-RefreshEntry"
+                delivery = "-WithDelivery"
+                preview = "-Preview"
+                install_preview = ["pwsh", "-NoProfile", "-NonInteractive", "-File",
+                                   str(pkg / "tools/install-codex-global.ps1"),
+                                   "-DryRun", "-CodexHome", str(root / "unused home")]
 
             def snapshot():
                 return {
@@ -95,9 +105,44 @@ class Update(unittest.TestCase):
             (root / "home").mkdir(exist_ok=True)
             personal = root / "home/AGENTS.md"
             personal.write_text("personal global rules\n")
+            hooks = root / "home/hooks.json"
+            existing = {"hooks": [{"type": "command", "command": "existing"}]}
+            hooks.write_text(json.dumps({"hooks": {"Stop": [existing]}}))
+            original_hooks = hooks.read_bytes()
+            invoke(*install_preview)
+            self.assertFalse((root / "unused home").exists())
             before = snapshot()
             self.assertIn("Preserving connected project entry", invoke(*command))
+            self.assertEqual(hooks.read_bytes(), original_hooks)
             self.assertEqual(before, snapshot())
+            dependencies = TOOLS / "delivery-checks/node_modules"
+            if shutil.which("node") and (dependencies / "ajv").is_dir():
+                old_global = personal.read_bytes()
+                checks = pkg / "tools/delivery-checks"
+                shutil.copytree(dependencies, checks / "node_modules", symlinks=True,
+                                ignore=shutil.ignore_patterns(".bin", "playwright*", "@playwright"))
+                invoke(*install_preview, delivery)
+                self.assertFalse((root / "unused home").exists())
+                self.assertIn("UserPromptSubmit", invoke(*command, delivery, preview))
+                self.assertEqual(hooks.read_bytes(), original_hooks)
+                self.assertEqual(personal.read_bytes(), old_global)
+                self.assertEqual(before, snapshot())
+                hooks.write_text("{")
+                personal.write_text("keep me on failure\n")
+                failed = subprocess.run([*command, delivery, refresh], cwd=project, env=env,
+                                        capture_output=True, text=True, timeout=40)
+                self.assertNotEqual(failed.returncode, 0)
+                self.assertEqual(hooks.read_text(), "{")
+                self.assertEqual(personal.read_text(), "keep me on failure\n")
+                self.assertEqual(before, snapshot())
+                hooks.write_bytes(original_hooks)
+                personal.write_bytes(old_global)
+                invoke(*command, delivery)
+                installed = json.loads(hooks.read_text())["hooks"]
+                self.assertEqual(installed["Stop"][0], existing)
+                self.assertEqual(len(installed["Stop"]), 2)
+                self.assertEqual(len(installed["UserPromptSubmit"]), 1)
+                self.assertEqual(before, snapshot())
             invoke(*command, refresh)
             self.assertIn("personal global rules", personal.read_text())
             self.assertEqual(personal.read_text().count("TIC_CODEX_GLOBAL_BEGIN"), 1)

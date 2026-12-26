@@ -3,6 +3,7 @@ param(
     [switch]$Preview,
     [switch]$Yes,
     [switch]$Force,
+    [switch]$WithDelivery,
     [switch]$Help,
     [string]$CodexHome = "",
     [string]$RulesDir = ""
@@ -13,10 +14,11 @@ $ErrorActionPreference = "Stop"
 function Write-Usage {
     @"
 Usage:
-  powershell -ExecutionPolicy Bypass -File tools\install-codex-global.ps1 [-DryRun] [-Yes] [-Force] [-CodexHome PATH] [-RulesDir PATH]
+  powershell -ExecutionPolicy Bypass -File tools\install-codex-global.ps1 [-DryRun] [-Yes] [-Force] [-WithDelivery] [-CodexHome PATH] [-RulesDir PATH]
 
 Installs a small Codex global TIC loader and tic-* skill wrappers.
 It does not copy TIC project Skills into global skills.
+Use -WithDelivery to register the TIC delivery hooks with Node.js 20+ and delivery-checks dependencies.
 "@
 }
 
@@ -42,8 +44,11 @@ if ([string]::IsNullOrWhiteSpace($RulesDir)) {
     $RulesDir = $PackageRoot
 }
 
-New-Item -ItemType Directory -Force -Path $CodexHome | Out-Null
-$CodexHome = (Resolve-Path -LiteralPath $CodexHome).Path
+if (Test-Path -LiteralPath $CodexHome -PathType Container) {
+    $CodexHome = (Resolve-Path -LiteralPath $CodexHome).Path
+} else {
+    $CodexHome = [System.IO.Path]::GetFullPath($CodexHome)
+}
 $RulesDir = (Resolve-Path -LiteralPath $RulesDir).Path
 $VersionPath = Join-Path $PackageRoot "VERSION"
 $Version = if (Test-Path -LiteralPath $VersionPath) { (Get-Content -LiteralPath $VersionPath -Raw -Encoding UTF8).Trim() } else { "unknown" }
@@ -269,6 +274,15 @@ function Install-SkillWrappers {
     }
 }
 
+if ($WithDelivery) {
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+        throw "Install Node.js 20 or later to use -WithDelivery."
+    }
+    $deliveryInstaller = Join-Path $RulesDir "tools/delivery-checks/install-codex.mjs"
+    node $deliveryInstaller --codex-home $CodexHome --dry-run
+    if ($LASTEXITCODE -ne 0) { throw "TIC delivery hook preflight failed." }
+}
+
 if (-not $DryRun -and -not $Yes) {
     $answer = Read-Host "Install TIC Codex global loader into $CodexHome? [y/N]"
     if ($answer -notin @("y", "Y", "yes", "YES")) {
@@ -277,9 +291,18 @@ if (-not $DryRun -and -not $Yes) {
     }
 }
 
+if (-not $DryRun) {
+    New-Item -ItemType Directory -Force -Path $CodexHome | Out-Null
+    $CodexHome = (Resolve-Path -LiteralPath $CodexHome).Path
+}
+
 Remove-LegacyGlobalTicSkills
 Merge-GlobalAgents
 Install-SkillWrappers
+if ($WithDelivery -and -not $DryRun) {
+    node $deliveryInstaller --codex-home $CodexHome
+    if ($LASTEXITCODE -ne 0) { throw "TIC delivery hook registration failed." }
+}
 
 Write-Host "Team-Intelligence-Center Codex global install plan for ${CodexHome}:"
 foreach ($item in $Planned) {

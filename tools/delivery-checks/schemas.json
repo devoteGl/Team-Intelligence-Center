@@ -12,6 +12,7 @@
         "version": { "const": 1 },
         "id": { "$ref": "#/definitions/text" },
         "outcome": { "$ref": "#/definitions/text" },
+        "required_coverage": { "$ref": "#/definitions/coverage" },
         "inputs": { "$ref": "#/definitions/coverage" },
         "protected_inputs": { "$ref": "#/definitions/fingerprints" },
         "checks": {

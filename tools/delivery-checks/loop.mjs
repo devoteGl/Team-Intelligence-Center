@@ -1,14 +1,16 @@
 // Only host-supplied callbacks can perform work. Never execute commands from a report.
-import { digest, evaluate, nextAction, snapshotInputs, validateContract } from './gate.mjs';
+import { contractGaps, digest, evaluate, nextAction, snapshotInputs, validateContract } from './gate.mjs';
 
 function failed(kind, check, message) {
   return { result: 'failed', problems: [{ kind, check, message }], execution_authorized: false };
 }
 
+function verifiedFiles(report) {
+  return Object.fromEntries(report.checks.flatMap(c => c.artifacts.map(a => [a.path, a.sha256])));
+}
+
 async function attemptCheck(root, contract, verify, attempt) {
   const contract_sha256 = digest(contract);
-  const decision = contract.decisions.find(d => !d.resolved || !d.basis?.trim());
-  if (decision) return failed('decision', decision.id, decision.question);
 
   let inputs;
   try {
@@ -32,8 +34,7 @@ async function attemptCheck(root, contract, verify, attempt) {
   if (contract.inputs.some(path => report?.inputs?.[path] !== inputs[path])) {
     return { ...failed('stale', 'implementation', 'report did not use the pre-run inputs'), inputs };
   }
-  const artifacts = verdict.result === 'passed'
-    ? Object.fromEntries(report.checks.flatMap(c => c.artifacts.map(a => [a.path, a.sha256]))) : {};
+  const artifacts = verdict.result === 'passed' ? verifiedFiles(report) : {};
   return { ...verdict, inputs, artifacts, report_sha256: digest(report) };
 }
 
@@ -58,16 +59,20 @@ function preflight({ contract, verify, record, history = [] }) {
 export async function runDelivery({ root, contract, verify, actions = {}, record, history = [] }) {
   contract = structuredClone(contract);
   const { past, contract_sha256 } = preflight({ contract, verify, record, history });
+  const gaps = contractGaps(contract);
   const policy = contract.repair_policy;
   while (past.length < policy.max_attempts) {
     const attempt = past.length + 1;
-    const result = await attemptCheck(root, contract, verify, attempt);
-    const action = nextAction(result.problems, past, policy);
+    const result = gaps.length
+      ? { result: 'failed', problems: gaps, execution_authorized: false }
+      : await attemptCheck(root, contract, verify, attempt);
+    const action = gaps.length ? nextAction(gaps) : nextAction(result.problems, past, policy);
     const entry = { ...result, attempt, contract_sha256, next_action: action };
     await record(structuredClone(entry));
     past.push(entry);
 
-    if (['deliver', 'request-decision', 'stop-and-report'].includes(action)) return entry;
+    // A retry with the same frozen contract cannot supply missing decisions or checks.
+    if (gaps.length || ['deliver', 'request-decision', 'stop-and-report'].includes(action)) return entry;
     // Retrying a changed test oracle cannot resolve the missing independent basis.
     if (result.problems.some(p => p.check === 'acceptance' && p.kind === 'stale')) return entry;
     if (typeof actions[action] === 'function') {
@@ -79,11 +84,32 @@ export async function runDelivery({ root, contract, verify, actions = {}, record
   return { ...failed('budget', 'history', 'attempt budget exhausted'), next_action: 'stop-and-report' };
 }
 
+// Reuse only local, independent evidence the host explicitly supplies on resume.
+// A previous generation of a dependency or a live service needs a fresh check.
+async function reusableResult({ root, contract, history, previousReport, requires }) {
+  const last = history.at(-1);
+  if (!previousReport || requires.length || last?.next_action !== 'deliver' ||
+      last.result !== 'passed' || last.problems.length ||
+      contract.checks.some(check => check.evidence_level !== 'fixture')) return;
+  let report;
+  try {
+    report = structuredClone(previousReport);
+    if (digest(report) !== last.report_sha256) return;
+  } catch {
+    // Unreadable cached data is a cache miss, not a failure of other tasks.
+    return;
+  }
+  const verdict = await evaluate({ root, contract, report });
+  if (verdict.result !== 'passed') return;
+  return { ...verdict, inputs: report.inputs, artifacts: verifiedFiles(report) };
+}
+
 // An opt-in host adapter. Only functions supplied by the caller can do work.
 // Re-enter a started task through readback, never by replaying an uncertain write.
 export async function runPlan({ tasks, record, started = [] }) {
   if (!Array.isArray(tasks) || !tasks.length || typeof record !== 'function') throw new TypeError('tasks and record required');
   const pending = new Map();
+  const gaps = new Map();
   if (!Array.isArray(started)) throw new TypeError('prior task IDs required');
   const dispatched = new Set(started);
   tasks = tasks.map(t => ({
@@ -93,7 +119,10 @@ export async function runPlan({ tasks, record, started = [] }) {
   for (const task of tasks) {
     preflight({ ...task, record });
     if (task.execute != null && typeof task.execute !== 'function') throw new TypeError('invalid executor');
+    if (task.readback != null && typeof task.readback !== 'function') throw new TypeError('invalid readback');
     const id = task.contract.id;
+    const problems = contractGaps(task.contract);
+    if (problems.length) gaps.set(id, problems);
     if (pending.has(id) || !Array.isArray(task.requires ?? [])) throw new Error('invalid plan or duplicate task');
     pending.set(id, task);
   }
@@ -123,6 +152,11 @@ export async function runPlan({ tasks, record, started = [] }) {
 
   async function check(id) {
     const task = byId.get(id);
+    if (task.history.length >= task.contract.repair_policy.max_attempts) {
+      outcomes.set(id, { next_action: 'stop-and-report' });
+      await record({ id, state: 'stop-and-report', reason: 'budget' });
+      return;
+    }
     const basis = new Map(task.requires.map(dep => [dep, generations.get(dep)]));
     let recordingFailed = false;
     try {
@@ -156,12 +190,11 @@ export async function runPlan({ tasks, record, started = [] }) {
         if (blocked.length) {
           outcomes.set(id, { next_action:'dependency', blocked });
           await record({ id, state:'dependency', blocked });
+        } else if (task.readback && (task.execute || dispatched.has(id)) && !await confirmed(task)) {
+          // A valid file fingerprint cannot attest to a changed external result.
+          outcomes.set(id, { next_action: 'reconcile' });
+          await record({ id, state: 'reconcile' });
         } else if (!await current(id)) {
-          if (task.history.length >= task.contract.repair_policy.max_attempts) {
-            outcomes.set(id, { next_action:'stop-and-report' });
-            await record({ id, state:'stop-and-report', reason:'budget' });
-            continue;
-          }
           await record({ id, state:'reverify' });
           await check(id);
           changed = true;
@@ -180,7 +213,7 @@ export async function runPlan({ tasks, record, started = [] }) {
     const event = async (state, details = {}) => record({ id, state, ...details });
     let next;
     if (blocked.length) next = 'dependency';
-    else if (task.contract.decisions.some(d => !d.resolved || !d.basis?.trim())) next = 'request-decision';
+    else if (gaps.has(id)) next = nextAction(gaps.get(id));
     else if (dispatched.has(id) || task.history?.length) {
       if ((dispatched.has(id) || task.execute) && !await confirmed(task)) next = 'reconcile';
     } else if (task.execute) {
@@ -203,12 +236,22 @@ export async function runPlan({ tasks, record, started = [] }) {
     }
     if (next) {
       outcomes.set(id, { next_action: next, blocked });
-      await event(next, { blocked });
+      const details = { blocked };
+      if (gaps.has(id)) details.problems = structuredClone(gaps.get(id));
+      await event(next, details);
+      continue;
+    }
+    const reused = await reusableResult(task);
+    if (reused) {
+      outcomes.set(id, reused);
+      generations.set(id, task.history.length);
+      verifiedAgainst.set(id, new Map());
+      await event('reused', { report_sha256: task.history.at(-1).report_sha256 });
       continue;
     }
     await check(id);
   }
   await settle(order);
   const steps = Object.fromEntries([...outcomes].map(([id, value]) => [id, value.next_action]));
-  return { order, steps, complete: order.every(id => steps[id] === 'deliver') };
+  return { order, steps, complete: order.every(id => steps[id] === 'deliver'), gaps: Object.fromEntries(gaps) };
 }
