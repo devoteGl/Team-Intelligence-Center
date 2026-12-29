@@ -132,3 +132,27 @@ test('Antigravity shares goal tracking and flaky-pass unstable blocking with the
   p.verify(id, 0, 'flaky', 'flaky.test.mjs');
   assert.deepEqual(p.stop('NO_TOOL_CALL', { continuationActive: true }), {});
 });
+
+test('a brand-new check that fails to launch (ENOENT or exit 126/127) does not wedge Stop, while Stop names stale/failed checks', t => {
+  const p = project(t);
+  const id = p.startTurn('Fix result');
+  p.change(42);
+  // 1. Unexecutable / command-not-found (exit 127) on a brand-new check name cleans up its receipt
+  const missing = spawnSync(process.execPath, [
+    entry, 'verify', id, 'bad_interp', '--', process.execPath, '-e', 'process.exit(127)',
+  ], { cwd: p.cwd, encoding: 'utf8', env: { ...process.env, TMPDIR: join(p.cwd, '..'), TMP: join(p.cwd, '..'), TEMP: join(p.cwd, '..') } });
+  assert.equal(missing.status, 127);
+  // 2. Running the working check cleanly passes Stop without being wedged by bad_interp
+  p.verify(id, 0, 'real_check');
+  assert.deepEqual(p.stop(), {});
+  // 3. After another edit, Stop explicitly names the stale check
+  p.change(41);
+  const stale = p.stop();
+  assert.equal(stale.decision, 'continue');
+  assert.match(stale.reason, /real_check/);
+  // 4. After running real_check and failing with exit 1, Stop explicitly names the failed check
+  p.verify(id, 1, 'real_check');
+  const failed = p.stop('NO_TOOL_CALL', { continuationActive: true });
+  assert.equal(failed.decision, 'continue');
+  assert.match(failed.reason, /real_check/);
+});

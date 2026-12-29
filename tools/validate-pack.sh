@@ -91,6 +91,8 @@ require_file tools/delivery-checks/goals.mjs
 require_file tools/delivery-checks/goals.test.mjs
 require_file tools/delivery-checks/install-codex.mjs
 require_file tools/delivery-checks/install-antigravity.mjs
+require_file docs/releases/0.5.13/README.md
+require_file docs/releases/0.5.13/evidence.md
 require_file docs/releases/0.5.12/README.md
 require_file docs/releases/0.5.12/evidence.md
 require_file docs/releases/0.5.11/README.md
@@ -452,7 +454,7 @@ if grep -Fq "当前已发布版本为 \`$published_version\`" README.md &&
    grep -Fq "\`$version_file\`" README.md &&
    grep -q '0.1.0.*0.2.0.*0.2.1' README.md &&
    grep -q '`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4`、`0.5.5` 已归档' README.md &&
-   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.11"' manifest.json &&
+   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.12"' manifest.json &&
    [ ! -e docs/releases/0.4.0 ] &&
    [ ! -e docs/test-evidence/tic-0.4.0 ] &&
    grep -q 'd8fe814ad633bd06d6ead7815ad8f7d6d3db5324' docs/releases/0.1.0/README.md; then
