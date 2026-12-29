@@ -18,8 +18,11 @@
 | 已有画面需要设计质量评审 | Anthropic `design-critique` | 目标、依据、用户影响和证据；严重性按 Core §1.5 解释，不按评分自动放行 |
 | 既有 tokens/组件确有一致性或扩展缺口 | Anthropic `design-system` | 复用来源及必要增量；新增一个页面不自动触发全量系统建设 |
 
-Figma 只是可选载体，指定文件的读写使用宿主对应技能与工具；无 Figma 时使用
-隔离可运行原型或有效页面截图。操作手册见 [Figma 指南](figma-mcp-skills-guide.md)。
+Figma、Stitch 等设计工具只是可选载体；项目已有有效设计工具项目或已落地前端
+组件时，增量出图必须先读取现存画板与真实目标前端源码（含跨仓端）再延展，禁止
+只看早期规划原型脱离既有组件库重画。本机或协作宿主已配置对应 MCP 时优先直连
+或委派调用；无外部设计工具时再使用与项目真实样式一致的隔离可运行原型或有效页面
+截图。Figma 操作手册见 [Figma 指南](figma-mcp-skills-guide.md)。
 
 本轮选型的优点、限制、版本与最终理由见 [交付工具与 Skill 选型](delivery-tooling.md)。
 设计检查失败后按 [检查与修复](../Workflow/quality-loop.md) 自动回到对应工作，

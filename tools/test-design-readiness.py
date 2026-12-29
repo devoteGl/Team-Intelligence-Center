@@ -171,6 +171,14 @@ class DesignScenarioTests(unittest.TestCase):
         self.assertTrue(row["independent_slice_allowed"])
         self.assertTrue(row["open_decisions"])
 
+    def test_incremental_ui_design_requires_real_frontend_source_and_existing_design_tool_baseline(self):
+        core = (ROOT / "Workflow/core.md").read_text()
+        methods = (ROOT / "Design/design-methods.md").read_text()
+        for phrase in ("目标\n前端仓", "早期规划原型", "有效画板", "Stitch"):
+            self.assertIn(phrase, core)
+        for phrase in ("Stitch", "真实目标前端源码", "早期规划原型", "MCP"):
+            self.assertIn(phrase, methods)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
