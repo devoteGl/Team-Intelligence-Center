@@ -257,7 +257,7 @@ function Test-ManagedTemplate {
 function Get-EngineeringSources {
     $lines = @((Render-Template (Join-Path $PackageRoot 'templates/ai-harness/engineering-baseline.md')))
     $lines += "`n已发现的规范候选（读取后核实适用范围）："
-    foreach ($name in @('AGENTS.md', 'CLAUDE.md', 'CODING_STANDARDS.md', 'CONTRIBUTING.md', 'docs/CODING_STANDARDS.md')) {
+    foreach ($name in @('AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'CODING_STANDARDS.md', 'CONTRIBUTING.md', 'docs/CODING_STANDARDS.md')) {
         if (Test-Path -LiteralPath (Join-Path $ProjectRoot $name) -PathType Leaf) {
             $lines += "- [$name](../$name)"
         }

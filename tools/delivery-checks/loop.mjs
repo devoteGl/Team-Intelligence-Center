@@ -9,7 +9,7 @@ function verifiedFiles(report) {
   return Object.fromEntries(report.checks.flatMap(c => c.artifacts.map(a => [a.path, a.sha256])));
 }
 
-async function attemptCheck(root, contract, verify, attempt) {
+async function attemptCheck(root, contract, verify, attempt, history = []) {
   const contract_sha256 = digest(contract);
 
   let inputs;
@@ -30,7 +30,7 @@ async function attemptCheck(root, contract, verify, attempt) {
     // Native test failures belong in the report. Never log raw runner exceptions.
     return { ...failed('environment', 'runner', 'runner did not produce a report'), inputs };
   }
-  const verdict = await evaluate({ root, contract, report });
+  const verdict = await evaluate({ root, contract, report, history });
   if (contract.inputs.some(path => report?.inputs?.[path] !== inputs[path])) {
     return { ...failed('stale', 'implementation', 'report did not use the pre-run inputs'), inputs };
   }
@@ -65,7 +65,7 @@ export async function runDelivery({ root, contract, verify, actions = {}, record
     const attempt = past.length + 1;
     const result = gaps.length
       ? { result: 'failed', problems: gaps, execution_authorized: false }
-      : await attemptCheck(root, contract, verify, attempt);
+      : await attemptCheck(root, contract, verify, attempt, past);
     const action = gaps.length ? nextAction(gaps) : nextAction(result.problems, past, policy);
     const entry = { ...result, attempt, contract_sha256, next_action: action };
     await record(structuredClone(entry));
@@ -99,7 +99,7 @@ async function reusableResult({ root, contract, history, previousReport, require
     // Unreadable cached data is a cache miss, not a failure of other tasks.
     return;
   }
-  const verdict = await evaluate({ root, contract, report });
+  const verdict = await evaluate({ root, contract, report, history });
   if (verdict.result !== 'passed') return;
   return { ...verdict, inputs: report.inputs, artifacts: verifiedFiles(report) };
 }

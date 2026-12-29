@@ -82,6 +82,21 @@ Git 项目检查已跟踪和未忽略的新文件，普通目录递归检查，�
 仍需独立证据。运行器只证明指定命令在对应状态上执行成功，不能判定命令是否足以证明目标。
 宿主故障、禁用、尚未信任或不支持钩子时，按项目原生流程验收。参阅 [Codex 钩子](https://learn.chatgpt.com/docs/hooks)。
 
+## Antigravity 回合验收（可选薄适配）
+
+Antigravity 与 Codex 共用 `turn-delivery.mjs`、`goals.mjs` 和 `gate.mjs` 共享内核，
+仅通过 `antigravity.mjs` 适配 `PreInvocation`（仅在 `invocationNum == 0` 触发）和
+`Stop`（仅在 `NO_TOOL_CALL` 时校验，返回严格 protojson，不阻塞用户取消、错误或调用上限）。
+安装或卸载 `~/.gemini/config/hooks.json` 中的独立命名钩子 `tic-delivery`（保留其他命名钩子，遇到手改会停止）：
+
+```sh
+node tools/delivery-checks/install-antigravity.mjs --dry-run
+node tools/delivery-checks/install-antigravity.mjs
+node tools/delivery-checks/install-antigravity.mjs --remove
+```
+
+可用 `--config-dir PATH` 指定其他配置目录；`verify` 与 `goal` 用法与 Codex 回合验收一致。
+
 ## 接入实际项目
 
 1. 宿主/CI 从已有需求和项目约定生成 contract，固定本次必需检查、验收编号及
@@ -106,8 +121,10 @@ JSON 格式见 [schemas.json](schemas.json)，完整样例由回放在输出目�
    此 CLI 不启动 Agent、不修改业务代码、不执行报告内命令、不授予发布权限。
 
 checks 均为本次必需项，不适用检查在 contract 确定时说明并排除。跳过、缺项、
-重复 ID、缺证据、边界不符、版本变化均不能通过。`fixture`、`service`、
-`cross-service`、`target-environment` 是不同证明边界，必须与 contract 一致，
+重复 ID、缺证据、边界不符、版本变化均不能通过。同一检查在同一输入指纹上先失败、
+未改输入而重跑变绿时，记为 `unstable` 并路由至 `diagnose`（不放行 `deliver`），
+须定位根因并修改代码形成新指纹后复验；环境恢复（`blocked` → `passed`）不受此限。
+`fixture`、`service`、`cross-service`、`target-environment` 是不同证明边界，必须与 contract 一致，
 不按数字高低推定某种检查可以替代另一种。
 
 ## 自动修复与续接

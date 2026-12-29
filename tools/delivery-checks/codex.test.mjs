@@ -332,3 +332,25 @@ test('changing the command under a failing check cannot mask the failure', t => 
   p.verify(id, 0, 'value');
   assert.deepEqual(p.stop(turn, true), {});
 });
+
+test('a flaky check that fails then passes on identical workspace inputs is blocked as unstable until fixed', t => {
+  const p = project(t);
+  const counterFile = join(tmpdir(), 'tic-flaky-' + randomUUID() + '.txt');
+  t.after(() => rmSync(counterFile, { force: true }));
+  writeFileSync(join(p.cwd, 'flaky.test.mjs'), [
+    "import { existsSync, writeFileSync } from 'node:fs';",
+    `const marker = ${JSON.stringify(counterFile)};`,
+    "if (!existsSync(marker)) { writeFileSync(marker, '1'); process.exit(1); }",
+  ].join('\n'));
+  const turn = randomUUID();
+  const id = p.submit(turn);
+  p.change(41);
+  p.verify(id, 1, 'flaky', 'flaky.test.mjs');
+  p.verify(id, 0, 'flaky', 'flaky.test.mjs');
+  const blocked = p.stop(turn);
+  assert.equal(blocked.decision, 'block');
+  assert.match(blocked.reason, /不稳定|flaky/i);
+  p.change(42);
+  p.verify(id, 0, 'flaky', 'flaky.test.mjs');
+  assert.deepEqual(p.stop(turn, true), {});
+});

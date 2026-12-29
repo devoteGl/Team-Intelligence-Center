@@ -168,6 +168,70 @@ esac
             for wrapper in wrappers:
                 self.assertIn(str(ROOT / "tools/resolve-rules.sh"), wrapper.read_text())
 
+    def test_explain_reports_source_version_and_fallback_reasons(self):
+        def explain(cwd=None):
+            result = subprocess.run(
+                ["bash", str(TOOLS / "resolve-rules.sh"), "--explain", str(cwd or self.project)],
+                capture_output=True, text=True, env=self.env,
+            )
+            fields = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+            return result.returncode, fields
+
+        code, fields = explain()
+        self.assertEqual(code, 1)
+        self.assertEqual(fields["status"], "unresolved")
+        self.assertEqual(fields["source_kind"], "none")
+        self.assertEqual(fields["fallback_notes"], "no_configured_source")
+
+        self.configure(self.project)
+        self.lock.write_text("rules_path=vendor\n")
+        (self.source / "VERSION").write_text("0.5.9\n")
+        (self.vendor / "VERSION").write_text("0.5.8\n")
+        (self.source / "Workflow/dispatch.md").write_text("[release](release.md)\n")
+        code, fields = explain()
+        self.assertEqual(code, 0)
+        self.assertEqual(fields["status"], "resolved")
+        self.assertEqual(fields["resolved_dir"], str(self.vendor))
+        self.assertEqual(fields["version"], "0.5.8")
+        self.assertEqual(fields["source_kind"], "lock_relative")
+        self.assertIn("local_override:incomplete_section(release.md)", fields["fallback_notes"])
+
+        (self.source / "Workflow/release.md").write_text("# Release\n")
+        code, fields = explain()
+        self.assertEqual(code, 0)
+        self.assertEqual(fields["resolved_dir"], str(self.source))
+        self.assertEqual(fields["version"], "0.5.9")
+        self.assertEqual(fields["source_kind"], "local_override")
+        self.assertEqual(fields["fallback_notes"], "none")
+
+        bad = subprocess.run(["bash", str(TOOLS / "resolve-rules.sh"), "--unknown-flag", str(self.project)],
+                             capture_output=True, text=True, env=self.env)
+        self.assertEqual(bad.returncode, 2)
+
+    def test_global_dry_run_creates_no_target_directory_or_files(self):
+        for shell, script, flags in (
+            ("bash", "install-codex-global.sh", ["--dry-run", "--codex-home"]),
+            ("pwsh", "install-codex-global.ps1", ["-DryRun", "-CodexHome"]),
+        ):
+            if not shutil.which(shell):
+                continue
+            with self.subTest(shell=shell):
+                missing_home = self.base / f"missing-{shell}-home"
+                self.assertFalse(missing_home.exists())
+                args = [shell] + (["-NoProfile", "-File"] if shell == "pwsh" else [])
+                subprocess.run([*args, str(TOOLS / script), *flags, str(missing_home)],
+                               check=True, capture_output=True)
+                self.assertFalse(missing_home.exists())
+
+                existing_home = self.base / f"existing-{shell}-home"
+                existing_home.mkdir()
+                (existing_home / "AGENTS.md").write_text("# Personal\n")
+                before = {str(p.relative_to(existing_home)): p.read_bytes() for p in existing_home.rglob("*") if p.is_file()}
+                subprocess.run([*args, str(TOOLS / script), *flags, str(existing_home)],
+                               check=True, capture_output=True)
+                after = {str(p.relative_to(existing_home)): p.read_bytes() for p in existing_home.rglob("*") if p.is_file()}
+                self.assertEqual(before, after)
+
     def previous_block(self):
         template = (TOOLS / "fixtures/agents-before-0.5.5.md").read_text()
         return "<!-- TIC_LIGHT_AUTOMATION_BEGIN -->\n" + template.replace("{{TIC_VERSION}}", "0.5.4") + "<!-- TIC_LIGHT_AUTOMATION_END -->"

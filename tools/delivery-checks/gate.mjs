@@ -26,6 +26,7 @@ export function nextAction(problems, history = [], policy = { max_attempts: 4, n
   }
   if (repeated >= policy.no_progress_limit) return 'diagnose';
   if (problems.some(p => p.kind === 'environment')) return 'resolve-environment';
+  if (problems.some(p => p.kind === 'unstable')) return 'diagnose';
   if (problems.some(p => p.kind === 'schema' || p.kind === 'stale' || p.kind === 'coverage' || p.kind === 'evidence')) return 'reverify';
   return 'repair';
 }
@@ -112,12 +113,22 @@ export async function evaluate({ root, contract, report, history = [] }) {
     else await verifyFile(path, report.inputs[path], 'implementation');
   }
   for (const path of Object.keys(report.inputs)) if (!expectedInputs.has(path)) add('schema', path, 'unexpected input');
+  const currentInputsDigest = digest(report.inputs);
+  const failedOnSameInputs = new Set();
+  for (const previous of history) {
+    if (!previous.inputs || typeof previous.inputs !== 'object' || Array.isArray(previous.inputs)) continue;
+    if (digest(previous.inputs) !== currentInputsDigest) continue;
+    for (const p of previous.problems) {
+      if (p.kind === 'failed' || p.kind === 'unstable') failedOnSameInputs.add(p.check);
+    }
+  }
   const actual = new Map(report.checks.map(c => [c.id, c]));
   const expectedChecks = new Set(contract.checks.map(c => c.id));
   for (const check of contract.checks) {
     const run = actual.get(check.id);
     if (!run) { add('coverage', check.id, 'required check missing'); continue; }
     if (run.result !== 'passed') add(run.result === 'blocked' ? 'environment' : run.result === 'partial' ? 'coverage' : 'failed', check.id, run.details);
+    else if (failedOnSameInputs.has(check.id)) add('unstable', check.id, 'check failed then passed on identical inputs without a verified fix');
     if (check.kind === 'test' && run.source !== 'program') add('evidence', check.id, 'program test requires program evidence');
     if (check.kind === 'review' && run.source === 'program') add('evidence', check.id, 'semantic review requires a model or human assessment');
     if (run.evidence_level !== check.evidence_level) add('evidence', check.id, 'evidence boundary differs from contract');

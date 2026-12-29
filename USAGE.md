@@ -1,7 +1,7 @@
 # Team-Intelligence-Center 使用指南
 
 本指南面向规则包维护者和接入业务项目的团队。当前工作区采用
-“人决定重要取舍、AI 连续执行、证据驱动修复与交付”的模型；当前已发布版本为 0.5.11。
+“人决定重要取舍、AI 连续执行、证据驱动修复与交付”的模型；当前已发布版本为 0.5.12。
 新增机制见 [自动检查与修复](Workflow/quality-loop.md)，选型见
 [工具与 Skill](Design/delivery-tooling.md)。可选可执行验收接合器见
 [delivery-checks](tools/delivery-checks/README.md)，安装 TIC 不自动安装其 Node 依赖。
@@ -189,7 +189,8 @@ bash /path/to/Team-Intelligence-Center/tools/resolve-rules.sh /path/to/project
 ```
 
 成功时输出规则源绝对路径，先读该目录的 `Workflow/dispatch.md`。退出码 1 表示未找到
-配置指向的有效规则源，继续第 4 步。参数或目录无效时退出码为 2，先核对目标。
+配置指向的有效规则源，继续第 4 步。参数或目录无效时退出码为 2，先核对目标。需要查看
+实际命中来源、版本号和回退原因时，可附加只读参数 `--explain`（保持相同退出码）。
 没有 Bash 或脚本时按下面的顺序解析。每个候选都须包含可读的 `Workflow/dispatch.md` 与
 `Workflow/core.md`。若 dispatch 引用 `quality-loop.md` 或 `release.md`，对应文件也须可读且非空。
 不完整的来源按顺序回退，不能仅凭 VERSION 认定已升级。向上查找止于当前仓库根，不跨越子仓边界。
@@ -229,11 +230,11 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
   --project /path/to/project
 ```
 
-固定到已发布的 0.5.11：
+固定到已发布的 0.5.12：
 
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/update.sh \
-  --ref 0.5.11 \
+  --ref 0.5.12 \
   --project /path/to/project
 ```
 
@@ -407,7 +408,7 @@ TIC 不默认执行 Git 写操作。用户明确要求具体 Git 结果时：
 只授权推送分支或 Tag 时，核对自动触发的副作用，禁止扩大为未授权部署。
 
 0.5.9 增加[普通合并收尾](docs/release-lifecycle.md#普通合并收尾)，使用 close-merge 复验已合入的任务。
-工作区 0.5.11 按[任务登记与收尾指南](docs/release-lifecycle.md)管理分支和工作树。沿用 0.5.7 的[自主推进](Workflow/quality-loop.md#连续推进与恢复)。
+工作区 0.5.12 按[任务登记与收尾指南](docs/release-lifecycle.md)管理分支和工作树。沿用 0.5.7 的[自主推进](Workflow/quality-loop.md#连续推进与恢复)。
 任务开始就列出关键依赖、风险与验收依据，执行已就绪的步骤，修复后按受影响范围复验。
 使用旧版发布策略时原检查保持不变。需要隔离验证的项目按[证据契约](docs/automation.md#按单元选择验证路径)显式启用并测试自己的执行器。
 
