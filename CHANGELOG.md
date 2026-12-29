@@ -2,6 +2,10 @@
 
 本文件记录 Team-Intelligence-Center 公开版本。版本详情见 `docs/releases/<version>/README.md`。
 
+## 0.5.14 - 2026-12-29
+
+- 在 `Workflow/core.md` §1.5 与 `Design/design-methods.md` 新增增量 UI 出图前置门禁：在既有产品上新增或调整设计图前，必须先核对真实目标前端仓源码（含跨仓 C 端/管理端）与项目既有设计工具画板（如 Stitch、Figma），禁止只看已被实现取代的早期规划原型凭空绘制装饰风草图；本机或协作宿主已接入对应设计工具 MCP 时优先直连或委派调用。
+
 ## 0.5.13 - 2026-12-29
 
 - 修复 `turn-delivery.mjs` 启动级检查死锁：新建检查若因 `spawn` 错误（如 `ENOENT`/`EACCES`）或 POSIX 不可执行/未找到（退出码 `126`/`127`）未能启动，不再遗留无效 `check-*.json` 卡死 `Stop` 钩子；已有检查及真实测试失败仍严格拦截。

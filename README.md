@@ -4,9 +4,13 @@
 用可独立选择的 Capability 承载调查、契约、验证、交接和项目记忆。
 人确认重要取舍，AI 连续执行，验收证据驱动自动修复与交付。
 
-> 当前已发布版本为 `0.5.13`。见[版本记录](docs/releases/0.5.13/README.md)。
+> 当前已发布版本为 `0.5.14`。见[版本记录](docs/releases/0.5.14/README.md)。
 
-> 当前工作区版本为 `0.5.13`。使用稳定版本时按已发布 Tag 选择。
+> 当前工作区版本为 `0.5.14`。使用稳定版本时按已发布 Tag 选择。
+
+## 0.5.14 增量 UI 出图前置基线门禁
+
+在既有产品上新增或调整界面设计图前，要求先核对真实目标前端仓的已实现组件与样式源码（含跨仓端）以及既有设计工具项目（如 Stitch、Figma）的有效画板并优先通过对应 MCP 延展，禁止仅凭过时规划原型脱离真实组件库手绘装饰风草图。
 
 ## 0.5.13 修复启动级检查死锁并精确指出阻断项
 
@@ -75,7 +79,7 @@ Skills 按事实选择，工具可以替换，额外产物须有明确消费者�
 ## 验收与修复
 
 - [按问题选择下一步](Workflow/quality-loop.md)与[工具选型](Design/delivery-tooling.md)
-- [可执行检查与复验](tools/delivery-checks/README.md)与[本次验证](docs/releases/0.5.13/evidence.md)
+- [可执行检查与复验](tools/delivery-checks/README.md)与[本次验证](docs/releases/0.5.14/evidence.md)
 
 ## 可选检查视角
 
@@ -184,14 +188,14 @@ Loader 与 `tic-*` wrapper 共用[只读定位脚本](tools/resolve-rules.sh)。
 
 `0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4`、`0.5.5` 已归档。
 
-0.5.6、0.5.8、[0.5.9](docs/releases/0.5.9/README.md)、[0.5.10](docs/releases/0.5.10/README.md)、[0.5.11](docs/releases/0.5.11/README.md) 和 [0.5.12](docs/releases/0.5.12/README.md) 已归档。
+0.5.6、0.5.8、[0.5.9](docs/releases/0.5.9/README.md)、[0.5.10](docs/releases/0.5.10/README.md)、[0.5.11](docs/releases/0.5.11/README.md)、[0.5.12](docs/releases/0.5.12/README.md) 和 [0.5.13](docs/releases/0.5.13/README.md) 已归档。
 0.5.7 为隔离验收候选，改进已纳入 0.5.8。
 
 0.4.0 从未作为公开版本发布；其开发中的 Collaboration Memory 工作已合并
 到 0.5.0，不保留虚构的发布记录。
 
 当前版本证据见
-[`docs/releases/0.5.13`](docs/releases/0.5.13) 和
+[`docs/releases/0.5.14`](docs/releases/0.5.14) 和
 [研发链路验证](docs/test-evidence/prd-sdd-tdd-delivery-chain/README.md)。
 
 ## 验证
