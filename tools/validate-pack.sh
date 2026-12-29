@@ -84,10 +84,15 @@ require_file tools/managed-template-history.sha256
 require_file tools/delivery-checks/gate.mjs
 require_file tools/delivery-checks/loop.mjs
 require_file tools/delivery-checks/schemas.json
+require_file tools/delivery-checks/turn-delivery.mjs
 require_file tools/delivery-checks/codex.mjs
+require_file tools/delivery-checks/antigravity.mjs
 require_file tools/delivery-checks/goals.mjs
 require_file tools/delivery-checks/goals.test.mjs
 require_file tools/delivery-checks/install-codex.mjs
+require_file tools/delivery-checks/install-antigravity.mjs
+require_file docs/releases/0.5.12/README.md
+require_file docs/releases/0.5.12/evidence.md
 require_file docs/releases/0.5.11/README.md
 require_file docs/releases/0.5.11/evidence.md
 require_file docs/releases/0.5.10/README.md
@@ -447,7 +452,7 @@ if grep -Fq "当前已发布版本为 \`$published_version\`" README.md &&
    grep -Fq "\`$version_file\`" README.md &&
    grep -q '0.1.0.*0.2.0.*0.2.1' README.md &&
    grep -q '`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4`、`0.5.5` 已归档' README.md &&
-   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.10"' manifest.json &&
+   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.11"' manifest.json &&
    [ ! -e docs/releases/0.4.0 ] &&
    [ ! -e docs/test-evidence/tic-0.4.0 ] &&
    grep -q 'd8fe814ad633bd06d6ead7815ad8f7d6d3db5324' docs/releases/0.1.0/README.md; then
@@ -668,11 +673,23 @@ fi
 
 if grep -q '切换任务或' Global-Rules/coding-rules.md &&
    grep -q '跨独立任务、跨工具、长时异步' Skills/agent-session-protocol.md &&
-   grep -q '同一 Codex 任务内的原生 subagent' templates/ai-harness/agent-session-protocol.md &&
+   grep -q '同一宿主任务内的原生 subagent' templates/ai-harness/agent-session-protocol.md &&
+   grep -q 'core.md#24-review_level' Workflow/dispatch.md &&
+   ! grep -q '否则 self' Workflow/dispatch.md &&
+   grep -q '\.tic/agent-runs/' Skills/agent-session-protocol.md &&
+   grep -q 'status.json' Skills/agent-session-protocol.md &&
+   grep -q 'ready_for_review' Skills/agent-session-protocol.md &&
+   grep -q 'completed' Skills/agent-session-protocol.md &&
+   grep -q 'cancelled' Skills/agent-session-protocol.md &&
+   grep -q 'needs-input' templates/ai-harness/agent-session-protocol.md &&
+   grep -q 'completed' templates/ai-harness/agent-session-protocol.md &&
+   grep -q 'cancelled' templates/ai-harness/agent-session-protocol.md &&
+   ! grep -q 'status.md' Skills/agent-session-protocol.md &&
+   ! grep -q '`aborted`' templates/ai-harness/agent-session-protocol.md &&
    ! grep -R -nE '每次 AI 响应结束.*强制|每次响应结束.*强制|每次响应结束时自动执行' Global-Rules Skills README.md USAGE.md templates docs >/dev/null 2>&1; then
-  pass "cross-task snapshot and agent artifact policy is conditional"
+  pass "cross-task snapshot, dispatch review link, and unified agent session protocol are consistent"
 else
-  fail "snapshot and agent artifacts must be conditional, not same-thread mandatory"
+  fail "snapshot, dispatch review link, and agent session protocol must stay conditional and unified"
 fi
 
 alias_ok=1
@@ -1422,6 +1439,17 @@ else
 fi
 rm -rf "$codex_install_tmp"
 
+codex_dry_run_parent="$(mktemp -d)"
+codex_dry_run_target="$codex_dry_run_parent/nonexistent-codex-home"
+if bash tools/install-codex-global.sh --dry-run --rules-dir "$PACKAGE_ROOT" \
+     --codex-home "$codex_dry_run_target" >/dev/null &&
+   [ ! -e "$codex_dry_run_target" ]; then
+  pass "Codex global --dry-run stays strictly read-only without creating target directory"
+else
+  fail "Codex global --dry-run must not create target directory or files"
+fi
+rm -rf "$codex_dry_run_parent"
+
 if grep -q 'e2e_verification' manifest.json &&
    grep -q 'e2e-verification' manifest.json &&
    grep -q 'e2e-verification' Workflow/dispatch.md &&
@@ -1619,7 +1647,7 @@ else
 fi
 
 if [ -d tools/delivery-checks/node_modules/ajv ] && command -v node >/dev/null 2>&1; then
-  if (cd tools/delivery-checks && node --test gate.test.mjs loop.test.mjs codex.test.mjs goals.test.mjs install-codex.test.mjs); then
+  if (cd tools/delivery-checks && node --test gate.test.mjs loop.test.mjs codex.test.mjs antigravity.test.mjs goals.test.mjs install-codex.test.mjs install-antigravity.test.mjs); then
     pass "delivery evidence and bounded repair loop"
   else
     fail "delivery evidence or repair regression"

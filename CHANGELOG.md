@@ -2,6 +2,13 @@
 
 本文件记录 Team-Intelligence-Center 公开版本。版本详情见 `docs/releases/<version>/README.md`。
 
+## 0.5.12 - 2026-12-29
+
+- 抽取共享回合验收内核 `turn-delivery.mjs`，新增 Antigravity `PreInvocation`/`Stop` 钩子适配及独立安装器 `install-antigravity.mjs`（管理 `~/.gemini/config/hooks.json` 的 `tic-delivery` 项）。
+- 验收门禁与修复循环在相同输入下检测到“先失败后无修复通过”的偶发通过（flaky）时标记为 `unstable` 并路由至诊断，禁止直接放行。
+- `tools/resolve-rules.sh` 新增只读诊断参数 `--explain`；工程基线与安装模板同步支持 `GEMINI.md`。
+- 统一 `Skills/agent-session-protocol.md` 与项目模板的状态枚举，补充任务 ID、基线 commit SHA 及取消/撤销授权前的写域释放核对。
+
 ## 0.5.11 - 2026-12-26
 
 - Codex 跨回合保留未完成目标，区分中间检查通过、目标完成和有明确原因的暂停。

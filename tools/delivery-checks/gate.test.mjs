@@ -185,3 +185,28 @@ test('an incomplete run with a blocked environment prioritizes fixing the enviro
   f.report.checks[0].result = 'blocked';
   assert.equal((await evaluate(f)).next_action, 'resolve-environment');
 });
+
+test('a check that fails then passes on identical inputs is marked unstable instead of deliver', async t => {
+  const f = await fixture(t);
+  const priorFailure = {
+    inputs: structuredClone(f.report.inputs),
+    problems: [{ kind: 'failed', check: 'browser', message: 'flaky timeout' }],
+  };
+  const unstable = await evaluate({ ...f, history: [priorFailure] });
+  assert.equal(unstable.result, 'failed');
+  assert.equal(unstable.next_action, 'diagnose');
+  assert.equal(unstable.execution_authorized, false);
+  assert.deepEqual(unstable.problems.map(p => [p.kind, p.check]), [['unstable', 'browser']]);
+
+  const priorEnvBlock = {
+    inputs: structuredClone(f.report.inputs),
+    problems: [{ kind: 'environment', check: 'browser', message: 'service offline' }],
+  };
+  assert.equal((await evaluate({ ...f, history: [priorEnvBlock] })).next_action, 'deliver');
+
+  await writeFile(join(f.root, 'app.js'), 'export const version = 2;');
+  f.report.inputs['app.js'] = await fileDigest(join(f.root, 'app.js'));
+  const fixed = await evaluate({ ...f, history: [priorFailure] });
+  assert.equal(fixed.result, 'passed');
+  assert.equal(fixed.next_action, 'deliver');
+});

@@ -42,11 +42,16 @@ class ShellBaselineTests(unittest.TestCase):
         policy = self.project / "CLAUDE.md"
         original = "# Project policy\nUse the existing theme and request client.\n"
         policy.write_text(original)
+        gemini_policy = self.project / "GEMINI.md"
+        gemini_original = "# Gemini rules\nKeep read-only discovery intact.\n"
+        gemini_policy.write_text(gemini_original)
         self.install()
         adapter = (self.project / "ai-harness/project-adapter.md").read_text()
         self.assertIn("## 工程基线", adapter)
         self.assertIn("[CLAUDE.md](../CLAUDE.md)", adapter)
+        self.assertIn("[GEMINI.md](../GEMINI.md)", adapter)
         self.assertEqual(policy.read_text(), original)
+        self.assertEqual(gemini_policy.read_text(), gemini_original)
         self.assertIn("discovery-required", adapter)
 
     def test_repository_clues_do_not_assign_release_authority(self):

@@ -2,7 +2,7 @@
 
 本文件定义项目内跨任务、跨工具、长时异步或需要审计的多 agent 运行态约定。它是项目适配层，不替代 `Workflow/core.md`、`contract-handoff` 或 `shared-domain-arbiter`。
 
-同一 Codex 任务内的原生 subagent 默认使用宿主线程、权限继承和主 Agent 汇总，不需要创建本协议文件。
+同一宿主任务内的原生 subagent（如 Codex、Antigravity、Claude Code）默认使用宿主线程、权限继承和主 Agent 汇总，不需要创建本协议文件。
 
 ## 何时启用
 
@@ -45,7 +45,7 @@
 
 每个 agent 的 `inbox.md` 必须包含：
 
-- 功能结果、任务目标与非目标。
+- 任务 ID、基线 commit SHA、功能结果、任务目标与非目标。
 - 验收标准。
 - 仓库、可读文件域与可写文件域。
 - 禁止动作。
@@ -66,15 +66,18 @@
 
 ## Status
 
-`status.json` 的状态只允许：
+`status.json` 的状态只允许（与规则源 `Skills/agent-session-protocol.md` 保持一致）：
 
-- `pending`
-- `running`
+- `queued`
+- `working`
+- `needs-input`
 - `blocked`
 - `ready_for_review`
-- `done`
+- `completed`
 - `failed`
-- `aborted`
+- `cancelled`
+
+每次状态更新至少包含任务 ID、基线 commit SHA、当前结果、证据链接、剩余事项与是否需要外部决定。取消、超时或撤销授权时，须先确认旧执行者已停止占用写域（或改用隔离工作树），未确认停止前不得将同一写域转交给新执行者。
 
 ## 收敛规则
 

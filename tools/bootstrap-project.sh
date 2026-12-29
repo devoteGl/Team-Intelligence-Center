@@ -254,7 +254,7 @@ engineering_sources() {
   local name
   render_template "$PACKAGE_ROOT/templates/ai-harness/engineering-baseline.md"
   printf '\n已发现的规范候选（读取后核实适用范围）：\n'
-  for name in AGENTS.md CLAUDE.md CODING_STANDARDS.md CONTRIBUTING.md docs/CODING_STANDARDS.md; do
+  for name in AGENTS.md CLAUDE.md GEMINI.md CODING_STANDARDS.md CONTRIBUTING.md docs/CODING_STANDARDS.md; do
     if [ -f "$PROJECT_ROOT/$name" ]; then
       printf -- '- [%s](../%s)\n' "$name" "$name"
     fi

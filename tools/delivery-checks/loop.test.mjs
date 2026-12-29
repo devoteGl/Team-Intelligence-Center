@@ -421,3 +421,32 @@ test('answering another task does not exhaust a finished independent check on re
   assert.equal(stale.steps.export, 'stop-and-report');
   assert.equal(calls, 1);
 });
+
+test('a flaky check that flips from failed to passed on identical inputs never delivers without a real fix', async t => {
+  const f = await fixture(t);
+  let calls = 0;
+  const verify = async ({ attempt, inputs, contract_sha256 }) => {
+    calls++;
+    const passed = calls >= 2;
+    const path = 'flaky-' + attempt;
+    await writeFile(join(f.root, path), String(passed));
+    return {
+      version: 1, contract_sha256, inputs, checks: [{
+        id: 'compare', source: 'program', covers: ['AC-1'], evidence_level: 'fixture',
+        result: passed ? 'passed' : 'failed', details: passed ? 'retry passed' : 'initial failure',
+        artifacts: [{ path, sha256: await fileDigest(join(f.root, path)) }],
+      }],
+    };
+  };
+  const result = await runDelivery({
+    ...f, verify,
+    actions: {
+      repair: () => {},
+      diagnose: () => writeFile(f.input, 'all rows'),
+    },
+  });
+  assert.deepEqual(f.records.map(r => r.next_action), ['repair', 'diagnose', 'deliver']);
+  assert.deepEqual(f.records[1].problems.map(p => [p.kind, p.check]), [['unstable', 'compare']]);
+  assert.equal(result.result, 'passed');
+  assert.notEqual(f.records[1].inputs.output, f.records[2].inputs.output);
+});
