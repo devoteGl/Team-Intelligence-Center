@@ -256,13 +256,19 @@ export function createTurnDelivery({ host, scriptPath }) {
       const data = readJson(metrics);
       entry.metrics = Object.fromEntries(Object.keys(goal.targets[label]).map(key => [key, data[key]]));
     }
-    saveJson(file, entry);
+    const launchFailed = Boolean(result.error) || entry.exit === 126 || entry.exit === 127;
     if (result.error) {
       console.error('TIC: check could not start', result.error.code);
-      if (!existing && result.error.code === 'ENOENT') rmSync(file);
+    } else if (entry.exit === 126 || entry.exit === 127) {
+      console.error('TIC: check command not executable or not found (exit ' + entry.exit + ')');
     }
-    if (entry.before !== entry.after) console.error('TIC: inputs changed. Direct generated reports to TIC_EVIDENCE_DIR and rerun.');
-    if (entry.unstable) console.error('TIC: check failed then passed on identical inputs (unstable); diagnose root cause and fix implementation before retrying.');
+    if (!existing && launchFailed) {
+      rmSync(file, { force: true });
+    } else {
+      saveJson(file, entry);
+      if (entry.before !== entry.after) console.error('TIC: inputs changed. Direct generated reports to TIC_EVIDENCE_DIR and rerun.');
+      if (entry.unstable) console.error('TIC: check failed then passed on identical inputs (unstable); diagnose root cause and fix implementation before retrying.');
+    }
     process.exitCode = entry.exit ?? 1;
   }
 
@@ -280,13 +286,21 @@ export function createTurnDelivery({ host, scriptPath }) {
     const checks = [];
     const receipts = Object.create(null);
     const priorFailures = [];
+    const stale = [];
     for (const file of files) {
       const path = join(dir, file);
-      if (!regular(path)) return { action: 'reverify' };
+      const name = file.slice(6, -5);
+      if (!regular(path)) {
+        stale.push(name);
+        continue;
+      }
       const raw = readFileSync(path);
       const receipt = JSON.parse(raw);
-      if (receipt.before !== current || receipt.after !== current) return { action: 'reverify' };
-      receipts[file.slice(6, -5)] = receipt;
+      if (receipt.before !== current || receipt.after !== current) {
+        stale.push(name);
+        continue;
+      }
+      receipts[name] = receipt;
       if (receipt.unstable) {
         priorFailures.push({ kind: 'failed', check: file, message: 'previously failed on identical workspace fingerprint' });
       }
@@ -296,13 +310,18 @@ export function createTurnDelivery({ host, scriptPath }) {
         artifacts: [{ path: file, sha256: hashRaw(raw) }],
       });
     }
+    if (stale.length) return { action: 'reverify', stale };
     const inputs = { 'workspace.json': digest({ current }) };
     const report = { version: 1, checks, contract_sha256: digest(contract), inputs };
     const history = priorFailures.length ? [{ inputs, problems: priorFailures }] : [];
     const verdict = await evaluate({ root: dir, contract, report, history });
     if (verdict.next_action !== 'deliver' || !goal) {
       const unstable = verdict.problems.filter(p => p.kind === 'unstable').map(p => p.check.slice(6, -5));
-      return unstable.length ? { action: verdict.next_action, unstable } : { action: verdict.next_action };
+      const failed = verdict.problems.filter(p => p.kind === 'failed').map(p => p.check.slice(6, -5));
+      const extra = {};
+      if (unstable.length) extra.unstable = unstable;
+      if (failed.length) extra.failed = failed;
+      return { action: verdict.next_action, ...extra };
     }
     return decideGoal(goal, receipts);
   }
@@ -331,7 +350,9 @@ export function createTurnDelivery({ host, scriptPath }) {
       result = { action: 'register' };
     }
     const { action } = result;
-    const progress = hashRaw(JSON.stringify([current, action, result.missing, result.missed, result.unstable, goal?.history.at(-1)?.finding]));
+    const progress = hashRaw(JSON.stringify([
+      current, action, result.missing, result.missed, result.unstable, result.stale, result.failed, goal?.history.at(-1)?.finding,
+    ]));
     const repeats = previous.progress === progress ? previous.repeats + 1 : 0;
     const record = { ...result, progress, repeats, continuations: previous.continuations };
     if (action === 'deliver' || action === 'unchanged') {
@@ -347,8 +368,13 @@ export function createTurnDelivery({ host, scriptPath }) {
       return { decision: 'allow', action: 'stop-and-report', systemMessage: 'TIC 验收未通过，已达到续做上限或连续没有新证据。' };
     }
     saveJson(stamp, { ...record, continuations: previous.continuations + 1 });
+    const named = (label, list) => (list?.length ? label + '（' + list.join(', ') + '）' : label);
     if (goal || action === 'register') {
-      let reason = '原生检查失败或证据过期，请先修复复验';
+      let reason = result.stale?.length
+        ? named('原生检查未覆盖最终状态', result.stale) + '，请重跑复验'
+        : result.failed?.length
+          ? named('原生检查失败', result.failed) + '，请先修复复验'
+          : '原生检查失败或证据过期，请先修复复验';
       if (action === 'register') reason = '自主任务缺少最终目标登记';
       else if (result.unstable?.length) reason = '原生检查在同一输入上先败后过（不稳定/flaky：' + result.unstable.join(', ') + '），不能靠重试放行，请定位根因并修改代码后重验';
       else if (repeats || action === 'replan') reason = '原路线未达标或没有新进展，换一种能验证关键假设的方法';
@@ -363,7 +389,12 @@ export function createTurnDelivery({ host, scriptPath }) {
     }
     const reason = result.unstable?.length
       ? '原生检查在同一输入上先败后过（不稳定/flaky：' + result.unstable.join(', ') + '），不能靠重试放行，请定位根因并修改代码后重新验证'
-      : ({ missing: '缺少本轮验证记录', repair: '原生检查失败', reverify: '检查未覆盖最终状态', diagnose: '同一失败未解决，请更换诊断方法' }[action] || '证据不完整');
+      : ({
+          missing: '缺少本轮验证记录',
+          repair: named('原生检查失败', result.failed),
+          reverify: named('检查未覆盖最终状态', result.stale),
+          diagnose: named('同一失败未解决，请更换诊断方法', result.failed),
+        }[action] || '证据不完整');
     return {
       decision: 'block', action,
       reason: 'TIC 验收：' + reason +

@@ -1,4 +1,4 @@
-# Team-Intelligence-Center 0.5.12 轻量自动化设计
+# Team-Intelligence-Center 0.5.13 轻量自动化设计
 
 ## 目标
 
@@ -116,7 +116,7 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
 
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/update.sh \
-  --ref 0.5.12 \
+  --ref 0.5.13 \
   --project /path/to/project
 ```
 

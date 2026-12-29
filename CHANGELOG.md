@@ -2,6 +2,11 @@
 
 本文件记录 Team-Intelligence-Center 公开版本。版本详情见 `docs/releases/<version>/README.md`。
 
+## 0.5.13 - 2026-12-29
+
+- 修复 `turn-delivery.mjs` 启动级检查死锁：新建检查若因 `spawn` 错误（如 `ENOENT`/`EACCES`）或 POSIX 不可执行/未找到（退出码 `126`/`127`）未能启动，不再遗留无效 `check-*.json` 卡死 `Stop` 钩子；已有检查及真实测试失败仍严格拦截。
+- `Stop` 阻断提示明确列出未覆盖最终状态或失败的具体检查名（如 `检查未覆盖最终状态（main）` / `原生检查失败（value）`），减少无效猜测回合。
+
 ## 0.5.12 - 2026-12-29
 
 - 抽取共享回合验收内核 `turn-delivery.mjs`，新增 Antigravity `PreInvocation`/`Stop` 钩子适配及独立安装器 `install-antigravity.mjs`（管理 `~/.gemini/config/hooks.json` 的 `tic-delivery` 项）。
