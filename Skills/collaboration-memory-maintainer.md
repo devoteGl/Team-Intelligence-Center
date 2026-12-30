@@ -64,3 +64,13 @@ status: candidate | confirmed | deprecated
   `mode=reconcile`，写回另行核对已有授权。旧记忆不能覆盖当前代码、CI、政策
   或用户决定，也不授予新的执行权限。
 - 每条记忆可被追溯、纠正、导出和废弃；无期限、无 owner 的约定不自动晋升。
+
+## 单页决策与验收活文档（`design-principles.md` / `project-goals.md`）
+
+- 经明确授权在 `ai-harness/memory/` 维护 `design-principles.md`（优先项 > 明确放弃项）
+  与 `project-goals.md`（整盘北极星、子系统合格线/度量/停止条件与跨系统红线）时，
+  各自控制在约 1 页内，拒绝空泛口号与长篇散文。
+- 初次定稿或重大修订后，建议用零历史上下文的干净子代理对 3～5 个真实项目决策场景
+  执行盲测校准，消除歧义与和稀泥空间后再正式合入。
+- 纠偏后若仓库内存在会误导后续 Agent 的过时原型或坏示例，在授权范围内同步删除或
+  归档至带废弃说明的 `archive/` 目录。

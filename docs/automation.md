@@ -1,4 +1,4 @@
-# Team-Intelligence-Center 0.5.14 轻量自动化设计
+# Team-Intelligence-Center 0.5.15 轻量自动化设计
 
 ## 目标
 
@@ -116,7 +116,7 @@ bash /path/to/Team-Intelligence-Center/tools/update.sh \
 
 ```bash
 bash /path/to/Team-Intelligence-Center/tools/update.sh \
-  --ref 0.5.14 \
+  --ref 0.5.15 \
   --project /path/to/project
 ```
 
@@ -234,6 +234,8 @@ bootstrap 首次创建：
 
 ```text
 ai-harness/memory/README.md
+ai-harness/memory/design-principles.md
+ai-harness/memory/project-goals.md
 ai-harness/memory/project-context.md
 ai-harness/memory/decision-log.md
 ai-harness/memory/runbooks.md

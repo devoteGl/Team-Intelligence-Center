@@ -1016,6 +1016,8 @@ install_template_file "$PACKAGE_ROOT/templates/tool-rules/rules/team-intelligenc
 install_project_adapter
 install_template_file "$PACKAGE_ROOT/templates/ai-harness/agent-session-protocol.md" "$PROJECT_ROOT/ai-harness/agent-session-protocol.md"
 install_preserved_template_file "$PACKAGE_ROOT/templates/ai-harness/memory/README.md" "$PROJECT_ROOT/ai-harness/memory/README.md"
+install_preserved_template_file "$PACKAGE_ROOT/templates/ai-harness/memory/design-principles.md" "$PROJECT_ROOT/ai-harness/memory/design-principles.md"
+install_preserved_template_file "$PACKAGE_ROOT/templates/ai-harness/memory/project-goals.md" "$PROJECT_ROOT/ai-harness/memory/project-goals.md"
 install_preserved_template_file "$PACKAGE_ROOT/templates/ai-harness/memory/project-context.md" "$PROJECT_ROOT/ai-harness/memory/project-context.md"
 install_preserved_template_file "$PACKAGE_ROOT/templates/ai-harness/memory/decision-log.md" "$PROJECT_ROOT/ai-harness/memory/decision-log.md"
 install_preserved_template_file "$PACKAGE_ROOT/templates/ai-harness/memory/runbooks.md" "$PROJECT_ROOT/ai-harness/memory/runbooks.md"

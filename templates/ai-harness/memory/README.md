@@ -7,6 +7,8 @@
 
 | 文件 | 内容 |
 | --- | --- |
+| `design-principles.md` | 项目核心设计原则与方案取舍准则（≤1 页，含优先项 > 明确放弃项） |
+| `project-goals.md` | 整盘北极星、各子系统合格线、度量方式与一票否决红线（≤1 页） |
 | `project-context.md` | 经验证的项目、领域和系统边界 |
 | `decision-log.md` | 已确认决策、理由与替代关系 |
 | `runbooks.md` | 已验证的重复操作 |

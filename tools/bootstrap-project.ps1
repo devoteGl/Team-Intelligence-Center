@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$DryRun,
     [switch]$Yes,
     [switch]$Force,
@@ -971,6 +971,8 @@ Install-TemplateFile (Join-Path $PackageRoot "templates/tool-rules/rules/team-in
 Install-ProjectAdapter
 Install-TemplateFile (Join-Path $PackageRoot "templates/ai-harness/agent-session-protocol.md") (Join-Path (Join-Path $ProjectRoot "ai-harness") "agent-session-protocol.md")
 Install-PreservedTemplateFile (Join-Path (Join-Path $PackageRoot "templates/ai-harness/memory") "README.md") (Join-Path (Join-Path (Join-Path $ProjectRoot "ai-harness") "memory") "README.md")
+Install-PreservedTemplateFile (Join-Path (Join-Path $PackageRoot "templates/ai-harness/memory") "design-principles.md") (Join-Path (Join-Path (Join-Path $ProjectRoot "ai-harness") "memory") "design-principles.md")
+Install-PreservedTemplateFile (Join-Path (Join-Path $PackageRoot "templates/ai-harness/memory") "project-goals.md") (Join-Path (Join-Path (Join-Path $ProjectRoot "ai-harness") "memory") "project-goals.md")
 Install-PreservedTemplateFile (Join-Path (Join-Path $PackageRoot "templates/ai-harness/memory") "project-context.md") (Join-Path (Join-Path (Join-Path $ProjectRoot "ai-harness") "memory") "project-context.md")
 Install-PreservedTemplateFile (Join-Path (Join-Path $PackageRoot "templates/ai-harness/memory") "decision-log.md") (Join-Path (Join-Path (Join-Path $ProjectRoot "ai-harness") "memory") "decision-log.md")
 Install-PreservedTemplateFile (Join-Path (Join-Path $PackageRoot "templates/ai-harness/memory") "runbooks.md") (Join-Path (Join-Path (Join-Path $ProjectRoot "ai-harness") "memory") "runbooks.md")

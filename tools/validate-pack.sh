@@ -91,6 +91,8 @@ require_file tools/delivery-checks/goals.mjs
 require_file tools/delivery-checks/goals.test.mjs
 require_file tools/delivery-checks/install-codex.mjs
 require_file tools/delivery-checks/install-antigravity.mjs
+require_file docs/releases/0.5.15/README.md
+require_file docs/releases/0.5.15/evidence.md
 require_file docs/releases/0.5.14/README.md
 require_file docs/releases/0.5.14/evidence.md
 require_file docs/releases/0.5.13/README.md
@@ -195,6 +197,8 @@ require_file templates/codex-global/skills/tic-e2e-verification/SKILL.md
 require_file Skills/collaboration-memory-maintainer.md
 require_file templates/codex-global/skills/tic-collaboration-memory-maintainer/SKILL.md
 require_file templates/ai-harness/memory/README.md
+require_file templates/ai-harness/memory/design-principles.md
+require_file templates/ai-harness/memory/project-goals.md
 require_file templates/ai-harness/memory/project-context.md
 require_file templates/ai-harness/memory/decision-log.md
 require_file templates/ai-harness/memory/runbooks.md
@@ -456,7 +460,7 @@ if grep -Fq "当前已发布版本为 \`$published_version\`" README.md &&
    grep -Fq "\`$version_file\`" README.md &&
    grep -q '0.1.0.*0.2.0.*0.2.1' README.md &&
    grep -q '`0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4`、`0.5.5` 已归档' README.md &&
-   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.13"' manifest.json &&
+   grep -q '"previous_version_archive"[[:space:]]*:[[:space:]]*"docs/releases/0.5.14"' manifest.json &&
    [ ! -e docs/releases/0.4.0 ] &&
    [ ! -e docs/test-evidence/tic-0.4.0 ] &&
    grep -q 'd8fe814ad633bd06d6ead7815ad8f7d6d3db5324' docs/releases/0.1.0/README.md; then
@@ -922,6 +926,8 @@ if bash tools/bootstrap-project.sh --yes --force "$bootstrap_project" >/dev/null
    grep -q 'cleanup_command:' "$bootstrap_project/ai-harness/project-adapter.md" &&
    grep -q 'Agent Session Protocol' "$bootstrap_project/ai-harness/agent-session-protocol.md" &&
    [ -f "$bootstrap_project/ai-harness/memory/README.md" ] &&
+   [ -f "$bootstrap_project/ai-harness/memory/design-principles.md" ] &&
+   [ -f "$bootstrap_project/ai-harness/memory/project-goals.md" ] &&
    [ -f "$bootstrap_project/ai-harness/memory/project-context.md" ] &&
    [ -f "$bootstrap_project/ai-harness/memory/decision-log.md" ] &&
    [ -f "$bootstrap_project/ai-harness/memory/runbooks.md" ] &&

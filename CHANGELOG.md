@@ -2,6 +2,10 @@
 
 本文件记录 Team-Intelligence-Center 公开版本。版本详情见 `docs/releases/<version>/README.md`。
 
+## 0.5.15 - 2026-12-30
+
+- 在 `Workflow/core.md` §4.1/§4.2、`Skills/collaboration-memory-maintainer.md` 与 `templates/ai-harness/memory/` 新增项目级单页决策与验收活文档规范（`design-principles.md` 与 `project-goals.md`），要求在方案取舍、停调判定与发版把关前只读核对，起草/修订时建议经零历史上下文干净子代理盲测校准，并在 Left Shift 纠偏时同步删除或归档会误导后续 Agent 的过时原型/坏样本。
+
 ## 0.5.14 - 2026-12-29
 
 - 在 `Workflow/core.md` §1.5 与 `Design/design-methods.md` 新增增量 UI 出图前置门禁：在既有产品上新增或调整设计图前，必须先核对真实目标前端仓源码（含跨仓 C 端/管理端）与项目既有设计工具画板（如 Stitch、Figma），禁止只看已被实现取代的早期规划原型凭空绘制装饰风草图；本机或协作宿主已接入对应设计工具 MCP 时优先直连或委派调用。
