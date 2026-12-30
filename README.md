@@ -4,9 +4,13 @@
 用可独立选择的 Capability 承载调查、契约、验证、交接和项目记忆。
 人确认重要取舍，AI 连续执行，验收证据驱动自动修复与交付。
 
-> 当前已发布版本为 `0.5.14`。见[版本记录](docs/releases/0.5.14/README.md)。
+> 当前已发布版本为 `0.5.15`。见[版本记录](docs/releases/0.5.15/README.md)。
 
-> 当前工作区版本为 `0.5.14`。使用稳定版本时按已发布 Tag 选择。
+> 当前工作区版本为 `0.5.15`。使用稳定版本时按已发布 Tag 选择。
+
+## 0.5.15 项目决策原则、验收门槛活文档与坏样本清理
+
+在 `Workflow/core.md` §4.1/§4.2、`Skills/collaboration-memory-maintainer.md` 与 `ai-harness/memory/` 模板中新增两份单页活文档（`design-principles.md` 与 `project-goals.md`），要求在方案取舍、停调投产与发布把关前只读核对，修订时建议经干净子代理盲测校准，并在 Left Shift 纠偏时同步清理或归档误导性旧原型。
 
 ## 0.5.14 增量 UI 出图前置基线门禁
 
@@ -79,7 +83,7 @@ Skills 按事实选择，工具可以替换，额外产物须有明确消费者�
 ## 验收与修复
 
 - [按问题选择下一步](Workflow/quality-loop.md)与[工具选型](Design/delivery-tooling.md)
-- [可执行检查与复验](tools/delivery-checks/README.md)与[本次验证](docs/releases/0.5.14/evidence.md)
+- [可执行检查与复验](tools/delivery-checks/README.md)与[本次验证](docs/releases/0.5.15/evidence.md)
 
 ## 可选检查视角
 
@@ -188,14 +192,14 @@ Loader 与 `tic-*` wrapper 共用[只读定位脚本](tools/resolve-rules.sh)。
 
 `0.2.2`、`0.3.0`、`0.5.0`、`0.5.1`、`0.5.2`、`0.5.3`、`0.5.4`、`0.5.5` 已归档。
 
-0.5.6、0.5.8、[0.5.9](docs/releases/0.5.9/README.md)、[0.5.10](docs/releases/0.5.10/README.md)、[0.5.11](docs/releases/0.5.11/README.md)、[0.5.12](docs/releases/0.5.12/README.md) 和 [0.5.13](docs/releases/0.5.13/README.md) 已归档。
+0.5.6、0.5.8、[0.5.9](docs/releases/0.5.9/README.md)、[0.5.10](docs/releases/0.5.10/README.md)、[0.5.11](docs/releases/0.5.11/README.md)、[0.5.12](docs/releases/0.5.12/README.md)、[0.5.13](docs/releases/0.5.13/README.md) 和 [0.5.14](docs/releases/0.5.14/README.md) 已归档。
 0.5.7 为隔离验收候选，改进已纳入 0.5.8。
 
 0.4.0 从未作为公开版本发布；其开发中的 Collaboration Memory 工作已合并
 到 0.5.0，不保留虚构的发布记录。
 
 当前版本证据见
-[`docs/releases/0.5.14`](docs/releases/0.5.14) 和
+[`docs/releases/0.5.15`](docs/releases/0.5.15) 和
 [研发链路验证](docs/test-evidence/prd-sdd-tdd-delivery-chain/README.md)。
 
 ## 验证

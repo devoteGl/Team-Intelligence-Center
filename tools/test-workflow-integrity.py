@@ -83,6 +83,15 @@ class IntegrityTests(unittest.TestCase):
                     self.assertTrue((ROOT / name).is_file(), name)
         for section in ("1.0", "1.5", "2.3.3", "3.3", "4.2"):
             self.assertIn("### " + section + " ", read("Workflow/core.md"))
+        core_text = read("Workflow/core.md")
+        for token in ("design-principles.md", "project-goals.md", "盲测校准", "Left Shift"):
+            self.assertIn(token, core_text)
+        mem_skill = read("Skills/collaboration-memory-maintainer.md")
+        for token in ("design-principles.md", "project-goals.md", "盲测校准", "archive/"):
+            self.assertIn(token, mem_skill)
+        for tpl in ("templates/ai-harness/memory/design-principles.md",
+                    "templates/ai-harness/memory/project-goals.md"):
+            self.assertTrue((ROOT / tpl).is_file(), tpl)
         self.assertIn("quality-loop.md", read("Workflow/dispatch.md"))
         self.assertIn("release.md", read("Workflow/dispatch.md"))
 
